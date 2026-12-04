@@ -31,7 +31,7 @@ int parse_line=1, parse_column=1;
 program: /* empty */ { root=std::make_shared<Program>(); }
  | program external { root->items.emplace_back($2); }
 ;
-external: decl { $$=$1; } | function { $$=$1; };
+external: decl { $$=$1; } | function { $$=$1; } | RETURN expr SEMI { $$=new Return(NodePtr($2)); } | RETURN SEMI { $$=new Return(); };
 type: INT {$$=strdup("int");}|FLOAT{$$=strdup("float");}|BOOL{$$=strdup("bool");};
 decl: type IDENT SEMI {$$=new VarDecl($1,$2);}
  | type IDENT ASSIGN expr SEMI {$$=new VarDecl($1,$2,NodePtr($4));};
