@@ -1,0 +1,80 @@
+#!/usr/bin/env python3
+"""Local HTTP adapter for the Mini-C compiler CLI."""
+import json
+import os
+import subprocess
+import tempfile
+from http.server import BaseHTTPRequestHandler, HTTPServer
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+COMPILER = ROOT / "build" / "minic"
+MAX_SOURCE_BYTES = 256_000
+
+
+class Handler(BaseHTTPRequestHandler):
+    def _send(self, status, payload):
+        body = json.dumps(payload).encode()
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Access-Control-Allow-Origin", "http://127.0.0.1:8000")
+        self.end_headers()
+        self.wfile.write(body)
+
+    def do_OPTIONS(self):
+        self.send_response(204)
+        self.send_header("Access-Control-Allow-Origin", "http://127.0.0.1:8000")
+        self.send_header("Access-Control-Allow-Methods", "POST, OPTIONS")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type")
+        self.end_headers()
+
+    def do_POST(self):
+        if self.path != "/api/compile":
+            self._send(404, {"error": "not_found"})
+            return
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+            if length <= 0 or length > MAX_SOURCE_BYTES:
+                self._send(413, {"error": "source_size_limit", "limit": MAX_SOURCE_BYTES})
+                return
+            raw = self.rfile.read(length)
+            if len(raw) != length:
+                self._send(400, {"error": "incomplete_request_body"})
+                return
+            data = json.loads(raw)
+            source = data.get("source")
+            if not isinstance(source, str):
+                self._send(400, {"error": "source_must_be_string"})
+                return
+        except (ValueError, json.JSONDecodeError):
+            self._send(400, {"error": "invalid_json"})
+            return
+        if not COMPILER.exists():
+            self._send(503, {"error": "compiler_not_built", "hint": "Run make first"})
+            return
+        with tempfile.NamedTemporaryFile("w", suffix=".mc", encoding="utf-8", delete=True) as f:
+            f.write(source)
+            f.flush()
+            result = subprocess.run([str(COMPILER), f.name], cwd=ROOT, capture_output=True, text=True, timeout=5)
+            if result.returncode:
+                self._send(200, {"ok": False, "diagnostics": result.stderr.splitlines(), "ast": None})
+                return
+            try:
+                ast = json.loads(result.stdout)
+            except json.JSONDecodeError:
+                self._send(500, {"error": "invalid_compiler_output"})
+                return
+            stages = {}
+            for name, flag in (("tokens", "--tokens"), ("symbols", "--symbols"), ("ir", "--ir"), ("assembly", "--asm")):
+                stage = subprocess.run([str(COMPILER), flag, f.name], cwd=ROOT, capture_output=True, text=True, timeout=5)
+                stages[name] = stage.stdout if stage.returncode == 0 else None
+            self._send(200, {"ok": True, "diagnostics": [], "ast": ast, **stages})
+
+    def log_message(self, fmt, *args):
+        pass
+
+
+if __name__ == "__main__":
+    os.chdir(ROOT)
+    HTTPServer(("127.0.0.1", 8765), Handler).serve_forever()
