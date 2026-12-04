@@ -141,6 +141,7 @@
 using namespace minic;
 int yylex(void);
 void yyerror(const char* message);
+int parse_line=1, parse_column=1;
 
 
 /* Enabling traces.  */
@@ -163,10 +164,10 @@ void yyerror(const char* message);
 
 #if ! defined YYSTYPE && ! defined YYSTYPE_IS_DECLARED
 typedef union YYSTYPE
-#line 12 "compiler/src/parser.y"
+#line 13 "compiler/src/parser.y"
 { char* str; minic::Node* node; minic::Block* block; minic::Function* function; }
 /* Line 193 of yacc.c.  */
-#line 170 "build/parser.cpp"
+#line 171 "build/parser.cpp"
 	YYSTYPE;
 # define yystype YYSTYPE /* obsolescent; will be withdrawn */
 # define YYSTYPE_IS_DECLARED 1
@@ -179,7 +180,7 @@ typedef union YYSTYPE
 
 
 /* Line 216 of yacc.c.  */
-#line 183 "build/parser.cpp"
+#line 184 "build/parser.cpp"
 
 #ifdef short
 # undef short
@@ -481,11 +482,11 @@ static const yytype_int8 yyrhs[] =
 /* YYRLINE[YYN] -- source line where rule number YYN was defined.  */
 static const yytype_uint8 yyrline[] =
 {
-       0,    29,    29,    30,    32,    32,    33,    33,    33,    34,
-      35,    36,    37,    38,    38,    39,    39,    40,    40,    41,
-      41,    41,    41,    41,    41,    41,    41,    41,    42,    42,
-      42,    42,    42,    42,    42,    42,    42,    43,    43,    43,
-      43,    43
+       0,    30,    30,    31,    33,    33,    34,    34,    34,    35,
+      36,    37,    38,    39,    39,    40,    40,    41,    41,    42,
+      42,    42,    42,    42,    42,    42,    42,    42,    43,    43,
+      43,    43,    43,    43,    43,    43,    43,    44,    44,    44,
+      44,    44
 };
 #endif
 
@@ -1462,208 +1463,208 @@ yyreduce:
   switch (yyn)
     {
         case 2:
-#line 29 "compiler/src/parser.y"
+#line 30 "compiler/src/parser.y"
     { root=std::make_shared<Program>(); ;}
     break;
 
   case 3:
-#line 30 "compiler/src/parser.y"
+#line 31 "compiler/src/parser.y"
     { root->items.emplace_back((yyvsp[(2) - (2)].node)); ;}
     break;
 
   case 4:
-#line 32 "compiler/src/parser.y"
+#line 33 "compiler/src/parser.y"
     { (yyval.node)=(yyvsp[(1) - (1)].node); ;}
     break;
 
   case 5:
-#line 32 "compiler/src/parser.y"
+#line 33 "compiler/src/parser.y"
     { (yyval.node)=(yyvsp[(1) - (1)].function); ;}
     break;
 
   case 6:
-#line 33 "compiler/src/parser.y"
+#line 34 "compiler/src/parser.y"
     {(yyval.str)=strdup("int");;}
     break;
 
   case 7:
-#line 33 "compiler/src/parser.y"
+#line 34 "compiler/src/parser.y"
     {(yyval.str)=strdup("float");;}
     break;
 
   case 8:
-#line 33 "compiler/src/parser.y"
+#line 34 "compiler/src/parser.y"
     {(yyval.str)=strdup("bool");;}
     break;
 
   case 9:
-#line 34 "compiler/src/parser.y"
+#line 35 "compiler/src/parser.y"
     {(yyval.node)=new VarDecl((yyvsp[(1) - (3)].str),(yyvsp[(2) - (3)].str));;}
     break;
 
   case 10:
-#line 35 "compiler/src/parser.y"
+#line 36 "compiler/src/parser.y"
     {(yyval.node)=new VarDecl((yyvsp[(1) - (5)].str),(yyvsp[(2) - (5)].str),NodePtr((yyvsp[(4) - (5)].node)));;}
     break;
 
   case 11:
-#line 36 "compiler/src/parser.y"
+#line 37 "compiler/src/parser.y"
     {(yyval.function)=new Function();(yyval.function)->type=(yyvsp[(1) - (5)].str);(yyval.function)->name=(yyvsp[(2) - (5)].str);(yyval.function)->body=std::shared_ptr<Block>((yyvsp[(5) - (5)].block));;}
     break;
 
   case 12:
-#line 37 "compiler/src/parser.y"
+#line 38 "compiler/src/parser.y"
     {(yyval.function)=new Function();(yyval.function)->type=(yyvsp[(1) - (6)].str);(yyval.function)->name=(yyvsp[(2) - (6)].str);(yyval.function)->body=std::shared_ptr<Block>((yyvsp[(6) - (6)].block));std::string p((yyvsp[(4) - (6)].str));size_t start=0;while(start<p.size()){size_t mid=p.find(':',start),end=p.find(';',mid);(yyval.function)->params.push_back({p.substr(start,mid-start),p.substr(mid+1,end-mid-1)});start=end+1;};}
     break;
 
   case 13:
-#line 38 "compiler/src/parser.y"
+#line 39 "compiler/src/parser.y"
     { (yyval.str)=strdup((std::string((yyvsp[(1) - (2)].str))+":"+(yyvsp[(2) - (2)].str)+";").c_str()); ;}
     break;
 
   case 14:
-#line 38 "compiler/src/parser.y"
+#line 39 "compiler/src/parser.y"
     { (yyval.str)=strdup((std::string((yyvsp[(1) - (4)].str))+(yyvsp[(3) - (4)].str)+":"+(yyvsp[(4) - (4)].str)+";").c_str()); ;}
     break;
 
   case 15:
-#line 39 "compiler/src/parser.y"
+#line 40 "compiler/src/parser.y"
     {(yyval.block)=new Block();;}
     break;
 
   case 16:
-#line 39 "compiler/src/parser.y"
+#line 40 "compiler/src/parser.y"
     {(yyval.block)=(yyvsp[(2) - (3)].block);;}
     break;
 
   case 17:
-#line 40 "compiler/src/parser.y"
+#line 41 "compiler/src/parser.y"
     {(yyval.block)=new Block();(yyval.block)->items.emplace_back((yyvsp[(1) - (1)].node));;}
     break;
 
   case 18:
-#line 40 "compiler/src/parser.y"
+#line 41 "compiler/src/parser.y"
     {(yyvsp[(1) - (2)].block)->items.emplace_back((yyvsp[(2) - (2)].node));(yyval.block)=(yyvsp[(1) - (2)].block);;}
     break;
 
   case 19:
-#line 41 "compiler/src/parser.y"
+#line 42 "compiler/src/parser.y"
     {(yyval.node)=(yyvsp[(1) - (1)].node);;}
     break;
 
   case 20:
-#line 41 "compiler/src/parser.y"
+#line 42 "compiler/src/parser.y"
     {(yyval.node)=(yyvsp[(1) - (1)].block);;}
     break;
 
   case 21:
-#line 41 "compiler/src/parser.y"
+#line 42 "compiler/src/parser.y"
     {(yyval.node)=new Assign((yyvsp[(1) - (4)].str),NodePtr((yyvsp[(3) - (4)].node)));;}
     break;
 
   case 22:
-#line 41 "compiler/src/parser.y"
+#line 42 "compiler/src/parser.y"
     {(yyval.node)=new Return(NodePtr((yyvsp[(2) - (3)].node)));;}
     break;
 
   case 23:
-#line 41 "compiler/src/parser.y"
+#line 42 "compiler/src/parser.y"
     {(yyval.node)=new Return();;}
     break;
 
   case 24:
-#line 41 "compiler/src/parser.y"
+#line 42 "compiler/src/parser.y"
     {(yyval.node)=new If(NodePtr((yyvsp[(3) - (5)].node)),NodePtr((yyvsp[(5) - (5)].node)));;}
     break;
 
   case 25:
-#line 41 "compiler/src/parser.y"
+#line 42 "compiler/src/parser.y"
     {(yyval.node)=new If(NodePtr((yyvsp[(3) - (7)].node)),NodePtr((yyvsp[(5) - (7)].node)),NodePtr((yyvsp[(7) - (7)].node)));;}
     break;
 
   case 26:
-#line 41 "compiler/src/parser.y"
+#line 42 "compiler/src/parser.y"
     {(yyval.node)=new While(NodePtr((yyvsp[(3) - (5)].node)),NodePtr((yyvsp[(5) - (5)].node)));;}
     break;
 
   case 27:
-#line 41 "compiler/src/parser.y"
+#line 42 "compiler/src/parser.y"
     {(yyval.node)=new ExprStmt(NodePtr((yyvsp[(1) - (2)].node)));;}
     break;
 
   case 28:
-#line 42 "compiler/src/parser.y"
+#line 43 "compiler/src/parser.y"
     {(yyval.node)=new Binary("+",NodePtr((yyvsp[(1) - (3)].node)),NodePtr((yyvsp[(3) - (3)].node)));;}
     break;
 
   case 29:
-#line 42 "compiler/src/parser.y"
+#line 43 "compiler/src/parser.y"
     {(yyval.node)=new Binary("-",NodePtr((yyvsp[(1) - (3)].node)),NodePtr((yyvsp[(3) - (3)].node)));;}
     break;
 
   case 30:
-#line 42 "compiler/src/parser.y"
+#line 43 "compiler/src/parser.y"
     {(yyval.node)=new Binary("*",NodePtr((yyvsp[(1) - (3)].node)),NodePtr((yyvsp[(3) - (3)].node)));;}
     break;
 
   case 31:
-#line 42 "compiler/src/parser.y"
+#line 43 "compiler/src/parser.y"
     {(yyval.node)=new Binary("/",NodePtr((yyvsp[(1) - (3)].node)),NodePtr((yyvsp[(3) - (3)].node)));;}
     break;
 
   case 32:
-#line 42 "compiler/src/parser.y"
+#line 43 "compiler/src/parser.y"
     {(yyval.node)=new Binary("==",NodePtr((yyvsp[(1) - (3)].node)),NodePtr((yyvsp[(3) - (3)].node)));;}
     break;
 
   case 33:
-#line 42 "compiler/src/parser.y"
+#line 43 "compiler/src/parser.y"
     {(yyval.node)=new Binary("<",NodePtr((yyvsp[(1) - (3)].node)),NodePtr((yyvsp[(3) - (3)].node)));;}
     break;
 
   case 34:
-#line 42 "compiler/src/parser.y"
+#line 43 "compiler/src/parser.y"
     {(yyval.node)=new Binary(">",NodePtr((yyvsp[(1) - (3)].node)),NodePtr((yyvsp[(3) - (3)].node)));;}
     break;
 
   case 35:
-#line 42 "compiler/src/parser.y"
+#line 43 "compiler/src/parser.y"
     {(yyval.node)=new Binary("unary-",NodePtr(new Literal("0")),NodePtr((yyvsp[(2) - (2)].node)));;}
     break;
 
   case 36:
-#line 42 "compiler/src/parser.y"
+#line 43 "compiler/src/parser.y"
     {(yyval.node)=(yyvsp[(1) - (1)].node);;}
     break;
 
   case 37:
-#line 43 "compiler/src/parser.y"
+#line 44 "compiler/src/parser.y"
     {(yyval.node)=new Identifier((yyvsp[(1) - (1)].str));;}
     break;
 
   case 38:
-#line 43 "compiler/src/parser.y"
+#line 44 "compiler/src/parser.y"
     {(yyval.node)=new Literal((yyvsp[(1) - (1)].str));;}
     break;
 
   case 39:
-#line 43 "compiler/src/parser.y"
+#line 44 "compiler/src/parser.y"
     {(yyval.node)=new Literal((yyvsp[(1) - (1)].str));;}
     break;
 
   case 40:
-#line 43 "compiler/src/parser.y"
+#line 44 "compiler/src/parser.y"
     {(yyval.node)=new Literal((yyvsp[(1) - (1)].str));;}
     break;
 
   case 41:
-#line 43 "compiler/src/parser.y"
+#line 44 "compiler/src/parser.y"
     {(yyval.node)=(yyvsp[(2) - (3)].node);;}
     break;
 
 
 /* Line 1267 of yacc.c.  */
-#line 1667 "build/parser.cpp"
+#line 1668 "build/parser.cpp"
       default: break;
     }
   YY_SYMBOL_PRINT ("-> $$ =", yyr1[yyn], &yyval, &yyloc);
@@ -1877,7 +1878,7 @@ yyreturn:
 }
 
 
-#line 44 "compiler/src/parser.y"
+#line 45 "compiler/src/parser.y"
 
-void yyerror(const char* message) { std::cerr << "syntax error: " << message << '\n'; }
+void yyerror(const char* message) { std::cerr << "syntax error at " << parse_line << ':' << parse_column << ": " << message << '\n'; }
 

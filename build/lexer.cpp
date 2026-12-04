@@ -520,9 +520,10 @@ char *yytext;
 #include <iostream>
 #define YY_USER_ACTION { yylloc_line=minic::line_num; yylloc_col=minic::column_num; minic::column_num += yyleng; }
 static int yylloc_line=1, yylloc_col=1;
-#define TOK(tok, label) { minic::tokens.push_back({label, yytext, yylloc_line, yylloc_col}); return tok; }
-#line 524 "build/lexer.cpp"
+extern int parse_line, parse_column;
+#define TOK(tok, label) { minic::tokens.push_back({label, yytext, yylloc_line, yylloc_col}); parse_line=yylloc_line; parse_column=yylloc_col; return tok; }
 #line 525 "build/lexer.cpp"
+#line 526 "build/lexer.cpp"
 
 #define INITIAL 0
 
@@ -739,9 +740,9 @@ YY_DECL
 		}
 
 	{
-#line 14 "compiler/src/lexer.l"
+#line 15 "compiler/src/lexer.l"
 
-#line 744 "build/lexer.cpp"
+#line 745 "build/lexer.cpp"
 
 	while ( /*CONSTCOND*/1 )		/* loops until end-of-file is reached */
 		{
@@ -810,156 +811,156 @@ do_action:	/* This label is used only to access EOF actions. */
 
 case 1:
 YY_RULE_SETUP
-#line 15 "compiler/src/lexer.l"
+#line 16 "compiler/src/lexer.l"
 ;
 	YY_BREAK
 case 2:
 /* rule 2 can match eol */
 YY_RULE_SETUP
-#line 16 "compiler/src/lexer.l"
+#line 17 "compiler/src/lexer.l"
 { minic::line_num++; minic::column_num=1; }
 	YY_BREAK
 case 3:
 YY_RULE_SETUP
-#line 17 "compiler/src/lexer.l"
+#line 18 "compiler/src/lexer.l"
 ;
 	YY_BREAK
 case 4:
 YY_RULE_SETUP
-#line 18 "compiler/src/lexer.l"
+#line 19 "compiler/src/lexer.l"
 TOK(INT,"INT")
 	YY_BREAK
 case 5:
 YY_RULE_SETUP
-#line 19 "compiler/src/lexer.l"
+#line 20 "compiler/src/lexer.l"
 TOK(FLOAT,"FLOAT")
 	YY_BREAK
 case 6:
 YY_RULE_SETUP
-#line 20 "compiler/src/lexer.l"
+#line 21 "compiler/src/lexer.l"
 TOK(BOOL,"BOOL")
 	YY_BREAK
 case 7:
 YY_RULE_SETUP
-#line 21 "compiler/src/lexer.l"
+#line 22 "compiler/src/lexer.l"
 TOK(IF,"IF")
 	YY_BREAK
 case 8:
 YY_RULE_SETUP
-#line 22 "compiler/src/lexer.l"
+#line 23 "compiler/src/lexer.l"
 TOK(ELSE,"ELSE")
 	YY_BREAK
 case 9:
 YY_RULE_SETUP
-#line 23 "compiler/src/lexer.l"
+#line 24 "compiler/src/lexer.l"
 TOK(WHILE,"WHILE")
 	YY_BREAK
 case 10:
 YY_RULE_SETUP
-#line 24 "compiler/src/lexer.l"
+#line 25 "compiler/src/lexer.l"
 TOK(RETURN,"RETURN")
 	YY_BREAK
 case 11:
 YY_RULE_SETUP
-#line 25 "compiler/src/lexer.l"
+#line 26 "compiler/src/lexer.l"
 { yylval.str=strdup(yytext); TOK(BOOL_LITERAL,"BOOL_LITERAL") }
 	YY_BREAK
 case 12:
 YY_RULE_SETUP
-#line 26 "compiler/src/lexer.l"
+#line 27 "compiler/src/lexer.l"
 { yylval.str=strdup(yytext); TOK(FLOAT_LITERAL,"NUMBER") }
 	YY_BREAK
 case 13:
 YY_RULE_SETUP
-#line 27 "compiler/src/lexer.l"
+#line 28 "compiler/src/lexer.l"
 { yylval.str=strdup(yytext); TOK(INT_LITERAL,"NUMBER") }
 	YY_BREAK
 case 14:
 YY_RULE_SETUP
-#line 28 "compiler/src/lexer.l"
+#line 29 "compiler/src/lexer.l"
 { yylval.str=strdup(yytext); TOK(IDENT,"IDENT") }
 	YY_BREAK
 case 15:
 YY_RULE_SETUP
-#line 29 "compiler/src/lexer.l"
+#line 30 "compiler/src/lexer.l"
 TOK(EQ,"EQ")
 	YY_BREAK
 case 16:
 YY_RULE_SETUP
-#line 30 "compiler/src/lexer.l"
+#line 31 "compiler/src/lexer.l"
 TOK(LT,"LT")
 	YY_BREAK
 case 17:
 YY_RULE_SETUP
-#line 31 "compiler/src/lexer.l"
+#line 32 "compiler/src/lexer.l"
 TOK(GT,"GT")
 	YY_BREAK
 case 18:
 YY_RULE_SETUP
-#line 32 "compiler/src/lexer.l"
+#line 33 "compiler/src/lexer.l"
 TOK(PLUS,"PLUS")
 	YY_BREAK
 case 19:
 YY_RULE_SETUP
-#line 33 "compiler/src/lexer.l"
+#line 34 "compiler/src/lexer.l"
 TOK(MINUS,"MINUS")
 	YY_BREAK
 case 20:
 YY_RULE_SETUP
-#line 34 "compiler/src/lexer.l"
+#line 35 "compiler/src/lexer.l"
 TOK(STAR,"STAR")
 	YY_BREAK
 case 21:
 YY_RULE_SETUP
-#line 35 "compiler/src/lexer.l"
+#line 36 "compiler/src/lexer.l"
 TOK(SLASH,"SLASH")
 	YY_BREAK
 case 22:
 YY_RULE_SETUP
-#line 36 "compiler/src/lexer.l"
+#line 37 "compiler/src/lexer.l"
 TOK(ASSIGN,"ASSIGN")
 	YY_BREAK
 case 23:
 YY_RULE_SETUP
-#line 37 "compiler/src/lexer.l"
+#line 38 "compiler/src/lexer.l"
 TOK(SEMI,"SEMI")
 	YY_BREAK
 case 24:
 YY_RULE_SETUP
-#line 38 "compiler/src/lexer.l"
+#line 39 "compiler/src/lexer.l"
 TOK(COMMA,"COMMA")
 	YY_BREAK
 case 25:
 YY_RULE_SETUP
-#line 39 "compiler/src/lexer.l"
+#line 40 "compiler/src/lexer.l"
 TOK(LPAREN,"LPAREN")
 	YY_BREAK
 case 26:
 YY_RULE_SETUP
-#line 40 "compiler/src/lexer.l"
+#line 41 "compiler/src/lexer.l"
 TOK(RPAREN,"RPAREN")
 	YY_BREAK
 case 27:
 YY_RULE_SETUP
-#line 41 "compiler/src/lexer.l"
+#line 42 "compiler/src/lexer.l"
 TOK(LBRACE,"LBRACE")
 	YY_BREAK
 case 28:
 YY_RULE_SETUP
-#line 42 "compiler/src/lexer.l"
+#line 43 "compiler/src/lexer.l"
 TOK(RBRACE,"RBRACE")
 	YY_BREAK
 case 29:
 YY_RULE_SETUP
-#line 43 "compiler/src/lexer.l"
+#line 44 "compiler/src/lexer.l"
 { std::cerr << "lexical error at " << yylloc_line << ':' << yylloc_col << ": unexpected '" << yytext << "'\n"; return INVALID; }
 	YY_BREAK
 case 30:
 YY_RULE_SETUP
-#line 44 "compiler/src/lexer.l"
+#line 45 "compiler/src/lexer.l"
 ECHO;
 	YY_BREAK
-#line 962 "build/lexer.cpp"
+#line 963 "build/lexer.cpp"
 case YY_STATE_EOF(INITIAL):
 	yyterminate();
 
@@ -1977,6 +1978,6 @@ void yyfree (void * ptr )
 
 #define YYTABLES_NAME "yytables"
 
-#line 44 "compiler/src/lexer.l"
+#line 45 "compiler/src/lexer.l"
 
 

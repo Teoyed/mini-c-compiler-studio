@@ -7,7 +7,8 @@
 #include <iostream>
 #define YY_USER_ACTION { yylloc_line=minic::line_num; yylloc_col=minic::column_num; minic::column_num += yyleng; }
 static int yylloc_line=1, yylloc_col=1;
-#define TOK(tok, label) { minic::tokens.push_back({label, yytext, yylloc_line, yylloc_col}); return tok; }
+extern int parse_line, parse_column;
+#define TOK(tok, label) { minic::tokens.push_back({label, yytext, yylloc_line, yylloc_col}); parse_line=yylloc_line; parse_column=yylloc_col; return tok; }
 %}
 DIG [0-9]
 ID [A-Za-z_][A-Za-z0-9_]*

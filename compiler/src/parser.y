@@ -8,6 +8,7 @@
 using namespace minic;
 int yylex(void);
 void yyerror(const char* message);
+int parse_line=1, parse_column=1;
 %}
 %union { char* str; minic::Node* node; minic::Block* block; minic::Function* function; }
 %token INT FLOAT BOOL IF ELSE WHILE RETURN INVALID
@@ -42,4 +43,4 @@ stmt: decl {$$=$1;}|block {$$=$1;}|IDENT ASSIGN expr SEMI {$$=new Assign($1,Node
 expr: expr PLUS expr {$$=new Binary("+",NodePtr($1),NodePtr($3));}|expr MINUS expr {$$=new Binary("-",NodePtr($1),NodePtr($3));}|expr STAR expr {$$=new Binary("*",NodePtr($1),NodePtr($3));}|expr SLASH expr {$$=new Binary("/",NodePtr($1),NodePtr($3));}|expr EQ expr {$$=new Binary("==",NodePtr($1),NodePtr($3));}|expr LT expr {$$=new Binary("<",NodePtr($1),NodePtr($3));}|expr GT expr {$$=new Binary(">",NodePtr($1),NodePtr($3));}|MINUS expr %prec UMINUS {$$=new Binary("unary-",NodePtr(new Literal("0")),NodePtr($2));}|primary {$$=$1;};
 primary: IDENT {$$=new Identifier($1);} | INT_LITERAL {$$=new Literal($1);} | FLOAT_LITERAL {$$=new Literal($1);} | BOOL_LITERAL {$$=new Literal($1);} | LPAREN expr RPAREN {$$=$2;};
 %%
-void yyerror(const char* message) { std::cerr << "syntax error: " << message << '\n'; }
+void yyerror(const char* message) { std::cerr << "syntax error at " << parse_line << ':' << parse_column << ": " << message << '\n'; }
