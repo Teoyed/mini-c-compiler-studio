@@ -867,12 +867,12 @@ YY_RULE_SETUP
 case 12:
 YY_RULE_SETUP
 #line 26 "compiler/src/lexer.l"
-{ yylval.str=strdup(yytext); TOK(FLOAT_LITERAL,"FLOAT_LITERAL") }
+{ yylval.str=strdup(yytext); TOK(FLOAT_LITERAL,"NUMBER") }
 	YY_BREAK
 case 13:
 YY_RULE_SETUP
 #line 27 "compiler/src/lexer.l"
-{ yylval.str=strdup(yytext); TOK(INT_LITERAL,"INT_LITERAL") }
+{ yylval.str=strdup(yytext); TOK(INT_LITERAL,"NUMBER") }
 	YY_BREAK
 case 14:
 YY_RULE_SETUP

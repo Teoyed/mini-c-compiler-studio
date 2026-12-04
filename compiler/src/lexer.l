@@ -23,8 +23,8 @@ ID [A-Za-z_][A-Za-z0-9_]*
 "while"                  TOK(WHILE,"WHILE")
 "return"                 TOK(RETURN,"RETURN")
 "true"|"false"           { yylval.str=strdup(yytext); TOK(BOOL_LITERAL,"BOOL_LITERAL") }
-{DIG}+\.{DIG}*|\.{DIG}+ { yylval.str=strdup(yytext); TOK(FLOAT_LITERAL,"FLOAT_LITERAL") }
-{DIG}+                   { yylval.str=strdup(yytext); TOK(INT_LITERAL,"INT_LITERAL") }
+{DIG}+\.{DIG}*|\.{DIG}+ { yylval.str=strdup(yytext); TOK(FLOAT_LITERAL,"NUMBER") }
+{DIG}+                   { yylval.str=strdup(yytext); TOK(INT_LITERAL,"NUMBER") }
 {ID}                     { yylval.str=strdup(yytext); TOK(IDENT,"IDENT") }
 "=="                     TOK(EQ,"EQ")
 "<"                      TOK(LT,"LT")
