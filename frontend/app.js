@@ -1,33 +1,152 @@
-const source = document.querySelector('#source');
-const output = document.querySelector('#output');
-const status = document.querySelector('#status');
-const badge = document.querySelector('#badge');
-const compileButton = document.querySelector('#compile');
-let result = null;
-let activeStage = 'diagnostics';
+const $ = s => document.querySelector(s);
+const source = $('#source'), output = $('#output'), statusEl = $('#status'), badge = $('#badge');
+const compileButton = $('#compile'), hl = $('#highlight code'), hlPre = $('#highlight');
+const gutter = $('#gutter'), pos = $('#pos'), tabs = $('#tabs'), conn = $('#conn');
+let result = null, activeStage = 'diagnostics', lineCount = 0;
 
-function renderStage() {
-  if (!result) return;
-  if (activeStage === 'diagnostics') output.textContent = result.ok ? 'No diagnostics. All compiler stages completed.' : result.diagnostics.join('\n');
-  else {
-    const value = result[activeStage];
-    output.textContent = value == null ? 'No output for this stage.' : typeof value === 'string' ? value : JSON.stringify(value, null, 2);
+/* ---------- Syntax highlighting (Mini-C editor) ---------- */
+const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const KEYWORDS = new Set(['if', 'else', 'while', 'for', 'do', 'return', 'break', 'continue', 'struct', 'const', 'static']);
+const TYPES = new Set(['int', 'char', 'float', 'double', 'void', 'long', 'short', 'bool', 'unsigned']);
+const LITERALS = new Set(['true', 'false', 'NULL']);
+const C_TOKEN = /(\/\/[^\n]*|\/\*[\s\S]*?(?:\*\/|$))|("(?:\\.|[^"\\\n])*"?|'(?:\\.|[^'\\\n])*'?)|(\b(?:0x[\da-fA-F]+|\d+(?:\.\d+)?)\b)|([A-Za-z_]\w*)(\s*\()?|([+\-*\/%=<>!&|^~?:]+)|([{}()\[\];,])/g;
+
+function highlightC(src) {
+  let out = '', last = 0, m;
+  C_TOKEN.lastIndex = 0;
+  while ((m = C_TOKEN.exec(src))) {
+    out += esc(src.slice(last, m.index));
+    last = C_TOKEN.lastIndex;
+    if (m[1]) out += `<span class="c">${esc(m[1])}</span>`;
+    else if (m[2]) out += `<span class="s">${esc(m[2])}</span>`;
+    else if (m[3]) out += `<span class="n">${m[3]}</span>`;
+    else if (m[4]) {
+      const w = m[4];
+      const cls = KEYWORDS.has(w) ? 'k' : TYPES.has(w) ? 't' : LITERALS.has(w) ? 'n' : m[5] ? 'f' : '';
+      out += (cls ? `<span class="${cls}">${w}</span>` : w) + esc(m[5] || '');
+    }
+    else if (m[6]) out += `<span class="o">${esc(m[6])}</span>`;
+    else out += `<span class="p">${m[7]}</span>`;
+  }
+  return out + esc(src.slice(last));
+}
+
+/* ---------- Highlighting for stage output (JSON, IR, assembly, DOT) ---------- */
+const OUT_TOKEN = /(;[^\n]*|\/\/[^\n]*)|("(?:\\.|[^"\\\n])*")(\s*:)?|(^[ \t]*[\w.$@]+:)|(%?\b[tr]\d+\b|%[a-z]\w*|\b[er]?[a-d]x\b)|(-?\b\d+(?:\.\d+)?\b)|\b(true|false|null)\b/gm;
+
+function highlightOut(text) {
+  let out = '', last = 0, m;
+  OUT_TOKEN.lastIndex = 0;
+  while ((m = OUT_TOKEN.exec(text))) {
+    out += esc(text.slice(last, m.index));
+    last = OUT_TOKEN.lastIndex;
+    const cls = m[1] ? 'c' : m[2] ? (m[3] ? 'key' : 's') : m[4] ? 'l' : m[5] ? 'r' : m[6] ? 'n' : 'v';
+    out += `<span class="${cls}">${esc(m[0])}</span>`;
+  }
+  return out + esc(text.slice(last));
+}
+
+/* ---------- Editor behaviour ---------- */
+function syncScroll() {
+  hlPre.scrollTop = gutter.scrollTop = source.scrollTop;
+  hlPre.scrollLeft = source.scrollLeft;
+}
+function updatePos() {
+  const lines = source.value.slice(0, source.selectionStart).split('\n');
+  pos.textContent = `Ln ${lines.length}, Col ${lines[lines.length - 1].length + 1}`;
+}
+function syncEditor() {
+  hl.innerHTML = highlightC(source.value) + '\n';
+  const n = source.value.split('\n').length;
+  if (n !== lineCount) {
+    lineCount = n;
+    gutter.textContent = Array.from({length: n}, (_, i) => i + 1).join('\n');
+  }
+  syncScroll();
+  updatePos();
+}
+function insert(text) {
+  if (!document.execCommand('insertText', false, text)) {
+    source.setRangeText(text, source.selectionStart, source.selectionEnd, 'end');
+    syncEditor();
   }
 }
 
-document.querySelector('#tabs').addEventListener('click', event => {
+source.addEventListener('input', syncEditor);
+source.addEventListener('scroll', syncScroll);
+['keyup', 'click', 'focus'].forEach(e => source.addEventListener(e, updatePos));
+source.addEventListener('keydown', event => {
+  if (event.key === 'Tab') {
+    event.preventDefault();
+    insert('    ');
+  } else if (event.key === 'Enter' && !event.metaKey && !event.ctrlKey) {
+    event.preventDefault();
+    const line = source.value.slice(0, source.selectionStart).split('\n').pop();
+    insert('\n' + line.match(/^\s*/)[0] + (/\{\s*$/.test(line) ? '    ' : ''));
+  }
+});
+
+/* ---------- Pipeline output ---------- */
+tabs.querySelectorAll('button').forEach((b, i) => b.style.setProperty('--i', i));
+
+function renderStage() {
+  if (!result) return;
+  if (activeStage === 'diagnostics') {
+    const items = result.diagnostics || [];
+    output.replaceChildren();
+    if (result.ok) {
+      const message = document.createElement('div');
+      message.className = 'diag ok';
+      message.textContent = 'No diagnostics. All compiler stages completed.';
+      output.append(message);
+    } else {
+      for (const diagnostic of items) {
+        const message = document.createElement('div');
+        message.className = 'diag';
+        message.textContent = String(diagnostic);
+        output.append(message);
+      }
+    }
+    return;
+  }
+  const value = result[activeStage];
+  if (value == null) {
+    output.replaceChildren();
+    const empty = document.createElement('span');
+    empty.className = 'empty';
+    empty.textContent = 'No output for this stage.';
+    output.append(empty);
+  } else {
+    output.innerHTML = highlightOut(typeof value === 'string' ? value : JSON.stringify(value, null, 2));
+  }
+}
+
+function markTabs() {
+  tabs.querySelectorAll('button').forEach(b => {
+    const isDiag = b.dataset.stage === 'diagnostics';
+    b.classList.toggle('done', isDiag ? !!result.ok : result[b.dataset.stage] != null);
+    b.classList.toggle('bad', isDiag && !result.ok);
+  });
+}
+function setActiveTab(stage) {
+  activeStage = stage;
+  tabs.querySelectorAll('button').forEach(b => b.classList.toggle('active', b.dataset.stage === stage));
+}
+
+tabs.addEventListener('click', event => {
   const button = event.target.closest('button[data-stage]');
   if (!button) return;
-  activeStage = button.dataset.stage;
-  document.querySelectorAll('#tabs button').forEach(item => item.classList.toggle('active', item === button));
+  setActiveTab(button.dataset.stage);
   renderStage();
 });
 
 async function compile() {
   compileButton.disabled = true;
-  status.textContent = 'Compiling locally…';
+  statusEl.textContent = 'Compiling locally…';
   badge.textContent = 'RUNNING';
   document.body.classList.remove('error', 'success');
+  document.body.classList.add('running');
+  tabs.querySelectorAll('button').forEach(b => b.classList.remove('done', 'bad'));
   try {
     const response = await fetch('http://127.0.0.1:8765/api/compile', {
       method: 'POST', headers: {'Content-Type': 'application/json'},
@@ -35,40 +154,56 @@ async function compile() {
     });
     result = await response.json();
     if (!response.ok) throw new Error(result.error || `HTTP ${response.status}`);
+    conn.classList.remove('off');
     badge.textContent = result.ok ? 'SUCCESS' : 'ERRORS';
-    status.textContent = result.ok ? 'Compilation completed' : 'Compilation failed';
+    statusEl.textContent = result.ok ? 'Compilation completed' : 'Compilation failed';
     document.body.classList.add(result.ok ? 'success' : 'error');
+    markTabs();
     renderStage();
   } catch (error) {
     result = {ok: false, diagnostics: [`Cannot reach local compiler: ${error.message}`]};
+    conn.classList.add('off');
     badge.textContent = 'OFFLINE';
-    status.textContent = 'Local API unavailable';
+    statusEl.textContent = 'Local API unavailable';
     document.body.classList.add('error');
-    activeStage = 'diagnostics';
-    document.querySelectorAll('#tabs button').forEach(item => item.classList.toggle('active', item.dataset.stage === activeStage));
+    markTabs();
+    setActiveTab('diagnostics');
     renderStage();
   } finally {
+    document.body.classList.remove('running');
     compileButton.disabled = false;
   }
 }
 
+/* ---------- Files & shortcuts ---------- */
 compileButton.addEventListener('click', compile);
-document.querySelector('#open-file').addEventListener('click', () => document.querySelector('#file-input').click());
-document.querySelector('#file-input').addEventListener('change', async event => {
+$('#open-file').addEventListener('click', () => $('#file-input').click());
+$('#file-input').addEventListener('change', async event => {
   const file = event.target.files[0];
-  if (file) { source.value = await file.text(); status.textContent = `Loaded ${file.name}`; }
+  if (file) {
+    source.value = await file.text();
+    document.querySelector('.file').lastChild.textContent = file.name;
+    syncEditor();
+    statusEl.textContent = `Loaded ${file.name}`;
+  }
   event.target.value = '';
 });
-document.querySelector('#save-source').addEventListener('click', () => download('program.mc', source.value));
-document.querySelector('#download-output').addEventListener('click', () => {
+$('#save-source').addEventListener('click', () => download('program.mc', source.value));
+$('#download-output').addEventListener('click', () => {
   if (!result) return;
-  const value = activeStage === 'diagnostics' ? result.diagnostics.join('\n') : result[activeStage];
-  if (value != null) download(`program.${activeStage === 'assembly' ? 'asm' : activeStage === 'ast_dot' ? 'dot' : activeStage === 'ir' ? 'ir' : 'txt'}`, typeof value === 'string' ? value : JSON.stringify(value, null, 2));
+  const value = activeStage === 'diagnostics' ? (result.diagnostics || []).join('\n') : result[activeStage];
+  if (value == null) return;
+  const ext = {assembly: 'asm', ast_dot: 'dot', ir: 'ir'}[activeStage] || 'txt';
+  download(`program.${ext}`, typeof value === 'string' ? value : JSON.stringify(value, null, 2));
 });
 function download(name, text) {
   const url = URL.createObjectURL(new Blob([text], {type: 'text/plain;charset=utf-8'}));
-  const link = document.createElement('a'); link.href = url; link.download = name; link.click(); URL.revokeObjectURL(url);
+  const link = document.createElement('a');
+  link.href = url; link.download = name; link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 document.addEventListener('keydown', event => {
-  if ((event.metaKey || event.ctrlKey) && event.key === 'Enter') compile();
+  if ((event.metaKey || event.ctrlKey) && event.key === 'Enter') { event.preventDefault(); compile(); }
 });
+
+syncEditor();

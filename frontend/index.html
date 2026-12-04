@@ -3,15 +3,34 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Mini-C Compiler Studio</title>
+  <title>Mini-C Studio</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <header><div><span class="eyebrow">LOCAL COMPILER WORKBENCH</span><h1>Mini-C Studio</h1></div><div class="connection"><i></i> Local engine</div></header>
+  <header>
+    <div class="brand">
+      <div class="mark" aria-hidden="true">{ }</div>
+      <div><h1>Mini-C Studio</h1><p>Write Mini-C and watch it move through every compiler stage.</p></div>
+    </div>
+    <div class="connection" id="conn"><i></i>Local engine · 127.0.0.1:8765</div>
+  </header>
+
   <main>
-    <section class="editor-panel">
-      <div class="panel-heading"><div><span class="eyebrow">SOURCE</span><h2>Program</h2></div><div class="editor-actions"><button id="open-file" class="quiet">Open .mc</button><input id="file-input" type="file" accept=".mc,.c,.txt" hidden><button id="save-source" class="quiet">Save</button><button id="compile">Compile <span>⌘ ↵</span></button></div></div>
-      <textarea id="source" spellcheck="false" aria-label="Mini-C source code">int sum(int a, int b) {
+    <section class="panel editor-panel">
+      <div class="bar">
+        <div class="file"><i></i>program.mc</div>
+        <div class="actions">
+          <button id="open-file" class="quiet">Open file</button>
+          <input id="file-input" type="file" accept=".mc,.c,.txt" hidden>
+          <button id="save-source" class="quiet">Save</button>
+          <button id="compile">Compile <span>⌘ ↵</span></button>
+        </div>
+      </div>
+      <div class="editor">
+        <div class="gutter" id="gutter" aria-hidden="true">1</div>
+        <div class="code">
+          <pre id="highlight" aria-hidden="true"><code></code></pre>
+          <textarea id="source" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off" aria-label="Mini-C source code">int sum(int a, int b) {
     return a + b;
 }
 
@@ -22,17 +41,30 @@ int main() {
     }
     return result;
 }</textarea>
-      <div class="editor-foot"><span id="status">Ready to compile</span><span>Mini-C · UTF-8</span></div>
+        </div>
+      </div>
+      <div class="foot"><span id="status">Ready to compile</span><span id="pos">Ln 1, Col 1</span></div>
     </section>
-    <section class="results-panel">
-      <div class="panel-heading"><div><span class="eyebrow">COMPILER PIPELINE</span><h2>Stage output</h2></div><div class="output-actions"><button id="download-output" class="quiet">Download</button><span id="badge" class="badge">IDLE</span></div></div>
+
+    <section class="panel results-panel">
+      <div class="bar">
+        <h2>Compiler pipeline</h2>
+        <div class="actions"><button id="download-output" class="quiet">Download</button><span id="badge" class="badge">IDLE</span></div>
+      </div>
       <nav id="tabs" aria-label="Compiler output stages">
-        <button class="active" data-stage="diagnostics">Diagnostics</button><button data-stage="tokens">Tokens</button><button data-stage="ast">AST</button><button data-stage="ast_dot">AST · DOT</button><button data-stage="symbols">Symbols</button><button data-stage="ir">IR</button><button data-stage="assembly">Assembly</button>
+        <button class="active" data-stage="diagnostics"><i></i>Diagnostics</button>
+        <button data-stage="tokens"><i></i>Tokens</button>
+        <button data-stage="ast"><i></i>AST</button>
+        <button data-stage="ast_dot"><i></i>AST · DOT</button>
+        <button data-stage="symbols"><i></i>Symbols</button>
+        <button data-stage="ir"><i></i>IR</button>
+        <button data-stage="assembly"><i></i>Assembly</button>
       </nav>
-      <pre id="output" aria-live="polite">Compile your Mini-C source to inspect each stage.</pre>
+      <pre id="output" aria-live="polite"><span class="empty">Press Compile to see each stage of your program here.</span></pre>
     </section>
   </main>
-  <footer>Compilation runs locally · <code>127.0.0.1:8765</code></footer>
+
+  <footer>Compilation runs locally. Press <kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>Enter</kbd> to compile from anywhere.</footer>
   <script src="app.js"></script>
 </body>
 </html>
