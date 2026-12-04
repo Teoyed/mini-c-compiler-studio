@@ -4,6 +4,7 @@ namespace minic {
 std::string quote(const std::string& s){std::string o="\"";for(char c:s){if(c=='"'||c=='\\')o+='\\';if(c=='\n')o+="\\n";else o+=c;}return o+'"';}
 std::string Literal::json()const{return "{\"kind\":\"Literal\",\"value\":"+quote(value)+"}";}
 std::string Identifier::json()const{return "{\"kind\":\"Identifier\",\"name\":"+quote(name)+"}";}
+std::string Call::json()const{std::string s="{\"kind\":\"Call\",\"name\":"+quote(name)+",\"args\":[";for(size_t i=0;i<args.size();++i){if(i)s+=',';s+=args[i]->json();}return s+"]}";}
 std::string Binary::json()const{return "{\"kind\":\"BinaryExpr\",\"op\":"+quote(op)+",\"left\":"+left->json()+",\"right\":"+right->json()+"}";}
 std::string VarDecl::json()const{return "{\"kind\":\"VarDecl\",\"type\":"+quote(type)+",\"name\":"+quote(name)+",\"init\":"+(init?init->json():"null")+"}";}
 std::string Assign::json()const{return "{\"kind\":\"Assign\",\"name\":"+quote(name)+",\"value\":"+value->json()+"}";}

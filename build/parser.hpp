@@ -105,7 +105,7 @@
 #if ! defined YYSTYPE && ! defined YYSTYPE_IS_DECLARED
 typedef union YYSTYPE
 #line 13 "compiler/src/parser.y"
-{ char* str; minic::Node* node; minic::Block* block; minic::Function* function; }
+{ char* str; minic::Node* node; minic::Block* block; minic::Function* function; std::vector<minic::NodePtr>* args; }
 /* Line 1529 of yacc.c.  */
 #line 111 "build/parser.hpp"
 	YYSTYPE;
