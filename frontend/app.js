@@ -101,15 +101,25 @@ function renderStage() {
       output.append(message);
     } else {
       for (const diagnostic of items) {
-        const message = document.createElement('div');
-        message.className = 'diag';
+        const location = String(diagnostic).match(/(?:at\s+)(\d+):(\d+)/);
+        const message = document.createElement(location ? 'button' : 'div');
+        message.className = location ? 'diag diag-link' : 'diag';
         message.textContent = String(diagnostic);
+        if (location) {
+          const [, line, column] = location;
+          message.type = 'button';
+          message.addEventListener('click', () => goToSource(Number(line), Number(column)));
+        }
         output.append(message);
       }
     }
     return;
   }
   const value = result[activeStage];
+  if (activeStage === 'ast' && value != null && typeof value === 'object') {
+    output.replaceChildren(renderAstNode(value, 'root'));
+    return;
+  }
   if (value == null) {
     output.replaceChildren();
     const empty = document.createElement('span');
@@ -119,6 +129,52 @@ function renderStage() {
   } else {
     output.innerHTML = highlightOut(typeof value === 'string' ? value : JSON.stringify(value, null, 2));
   }
+}
+
+function goToSource(line, column) {
+  const lines = source.value.split('\n');
+  const targetLine = Math.max(1, Math.min(line, lines.length));
+  const targetColumn = Math.max(1, Math.min(column, (lines[targetLine - 1] || '').length + 1));
+  const offset = lines.slice(0, targetLine - 1).reduce((sum, item) => sum + item.length + 1, 0) + targetColumn - 1;
+  source.focus();
+  source.setSelectionRange(offset, offset);
+  updatePos();
+  const lineHeight = parseFloat(getComputedStyle(source).lineHeight) || 24;
+  source.scrollTop = Math.max(0, (targetLine - 1) * lineHeight - source.clientHeight / 2);
+  syncScroll();
+}
+
+function renderAstNode(value, key) {
+  const details = document.createElement('details');
+  details.className = 'ast-node';
+  details.open = key === 'root';
+  const summary = document.createElement('summary');
+  const label = value && typeof value === 'object' && value.kind ? value.kind : key;
+  summary.textContent = `${key}: ${label}`;
+  details.append(summary);
+  if (value && typeof value === 'object') {
+    for (const [childKey, child] of Object.entries(value)) {
+      if (childKey === 'kind') continue;
+      if (Array.isArray(child)) {
+        const group = document.createElement('div');
+        group.className = 'ast-group';
+        const heading = document.createElement('div');
+        heading.className = 'ast-key';
+        heading.textContent = `${childKey} (${child.length})`;
+        group.append(heading);
+        child.forEach((item, index) => group.append(renderAstNode(item, `[${index}]`)));
+        details.append(group);
+      } else if (child && typeof child === 'object') {
+        details.append(renderAstNode(child, childKey));
+      } else {
+        const leaf = document.createElement('div');
+        leaf.className = 'ast-leaf';
+        leaf.textContent = `${childKey}: ${String(child)}`;
+        details.append(leaf);
+      }
+    }
+  }
+  return details;
 }
 
 function markTabs() {

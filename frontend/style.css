@@ -40,6 +40,11 @@ h2 { margin: 0 0 0 4px; font-size: 16px; font-weight: 600; letter-spacing: -.01e
 
 .quiet { padding: 8px 12px; border: 1px solid var(--line2); border-radius: 9px; background: transparent; color: #c3c6ee; font-size: 13px; font-weight: 500; cursor: pointer; transition: background .15s, color .15s; }
 .quiet:hover { background: rgba(255,255,255,.07); color: #fff; }
+.ast-node { margin: 4px 0 4px 14px; padding-left: 9px; border-left: 1px solid var(--line2); color: #cfd1f7; font: 12px/1.65 var(--mono); }
+.ast-node > summary { cursor: pointer; color: var(--mint); }
+.ast-node > summary::marker { color: var(--amber); }
+.ast-leaf,.ast-key { margin: 3px 0 3px 18px; color: #b7c3e6; }
+.ast-group { margin: 5px 0 5px 10px; }
 #compile { display: flex; align-items: center; padding: 10px 14px; border: 0; border-radius: 10px; background: linear-gradient(135deg, var(--amber), var(--coral)); color: #2a1020; font-size: 14px; font-weight: 700; cursor: pointer; box-shadow: 0 8px 24px -8px rgba(255,111,145,.65); transition: transform .15s, box-shadow .15s; }
 #compile:hover { transform: translateY(-1px); box-shadow: 0 12px 28px -8px rgba(255,111,145,.8); }
 #compile span { margin-left: 10px; padding: 2px 6px; border-radius: 5px; background: rgba(42,16,32,.14); font: 500 11px var(--mono); }
@@ -74,6 +79,8 @@ textarea::selection { background: rgba(169,139,255,.35); }
 #output { margin: 0; height: 500px; padding: 22px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; color: #cfd1f7; font: 13px/1.75 var(--mono); }
 .empty { color: var(--muted); font-family: var(--ui); font-size: 14px; }
 .diag { margin-bottom: 8px; padding: 10px 14px; border-left: 3px solid var(--coral); border-radius: 0 9px 9px 0; background: rgba(255,111,145,.09); color: #ffd3de; }
+.diag-link { display:block;width:100%;text-align:left;font:inherit;cursor:pointer; }
+.diag-link:hover { background:rgba(255,111,145,.16); }
 .diag.ok { border-color: var(--mint); background: rgba(89,224,184,.09); color: #c9f7e8; }
 
 .badge { display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px; border: 1px solid var(--line2); border-radius: 999px; color: var(--muted); font: 600 11.5px var(--ui); letter-spacing: .05em; }
