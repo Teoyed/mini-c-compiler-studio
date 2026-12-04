@@ -1,0 +1,14 @@
+CXX ?= c++
+CXXFLAGS ?= -std=c++17 -Wall -Wextra -Icompiler/include -Ibuild
+all: build/minic
+build:
+	mkdir -p build
+build/parser.cpp build/parser.hpp: compiler/src/parser.y | build
+	bison -d -o build/parser.cpp --defines=build/parser.hpp compiler/src/parser.y
+build/lexer.cpp: compiler/src/lexer.l build/parser.hpp | build
+	flex -o $@ compiler/src/lexer.l
+build/minic: build/parser.cpp build/lexer.cpp compiler/src/main.cpp compiler/src/ast.cpp
+	$(CXX) $(CXXFLAGS) -o $@ compiler/src/main.cpp compiler/src/ast.cpp build/parser.cpp build/lexer.cpp
+clean:
+	rm -rf build
+.PHONY: all clean

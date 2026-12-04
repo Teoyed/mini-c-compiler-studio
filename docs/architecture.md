@@ -1,0 +1,27 @@
+# Compiler Studio Architecture
+
+## Data flow
+
+```text
+Mini-C source -> compiler core -> structured stage results -> localhost API -> web UI
+```
+
+The C++ compiler core owns language behavior and remains usable without the UI. The API adapts compiler requests and results; it does not duplicate parsing or semantic rules. The frontend edits source and renders tokens, diagnostics, AST, symbol data, IR, and target output.
+
+## Compiler stages
+
+1. Lexer: tokens with source spans and lexical diagnostics.
+2. Parser: syntax diagnostics and AST.
+3. Semantic analysis: scoped symbol data and type/name diagnostics.
+4. IR generation: three-address instructions with source/AST references where practical.
+5. Target generation: documented illustrative assembly, not machine-executable code.
+
+Each stage reports whether it ran, its output, and diagnostics. Later stages are marked skipped when an earlier prerequisite fails. Step-through UI must reflect these real stage boundaries, not simulate progress.
+
+## Local service boundary
+
+The backend binds only to `127.0.0.1` by default. Compile requests contain source text and optional display/file metadata; responses use versioned JSON structures with stable diagnostic codes and source spans. The compiler does not execute generated output or invoke arbitrary user commands. Resource limits and request-size limits belong at the service boundary.
+
+## First vertical slice
+
+Build a CLI that accepts source text/file and returns tokens, parse status, and a minimal AST in structured JSON. Then wrap that same core with a localhost API and display editor input, compile action, token list, AST, and diagnostics in the frontend. Add semantic analysis and code generation in later increments.
