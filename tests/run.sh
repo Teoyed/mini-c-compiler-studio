@@ -12,3 +12,4 @@ make -s
 if ./build/minic tests/invalid_semantic.mc >/dev/null 2>&1; then echo 'semantic error was accepted' >&2; exit 1; fi
 if ./build/minic tests/invalid_syntax.mc >/dev/null 2>&1; then echo 'syntax error was accepted' >&2; exit 1; fi
 echo 'CLI integration checks passed'
+python3 tests/test_cli.py
