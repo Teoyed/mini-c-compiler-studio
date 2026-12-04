@@ -1,47 +1,45 @@
-%skeleton "lalr1.cc"
-%require "3.0"
-%defines
-%define api.namespace {minic}
-%define api.parser.class {Parser}
-%define api.value.type variant
-%define parse.error verbose
-%locations
-%code requires {
+%{
 #include "minic/ast.hpp"
 #include "minic/driver.hpp"
-}
-%code {
 #include <iostream>
-int yylex(minic::Parser::semantic_type*, minic::Parser::location_type*);
-void minic::Parser::error(const location_type& l,const std::string& m){std::cerr<<"syntax error at "<<l.begin.line<<':'<<l.begin.column<<": "<<m<<'\n';}
-}
-%token INT FLOAT BOOL IF ELSE WHILE RETURN
-%token <std::string*> IDENT INT_LITERAL FLOAT_LITERAL BOOL_LITERAL
-%token EQ LT GT PLUS MINUS STAR SLASH ASSIGN SEMI COMMA LPAREN RPAREN LBRACE RBRACE INVALID
-%type <std::string> type
-%type <minic::NodePtr> external decl stmt expr primary
-%type <std::shared_ptr<minic::Block>> block
-%type <std::shared_ptr<minic::Function>> function
-%type <std::vector<std::pair<std::string,std::string>>> params param_list
+#include <memory>
+#include <string>
+#include <cstring>
+using namespace minic;
+int yylex(void);
+void yyerror(const char* message);
+%}
+%union { char* str; minic::Node* node; minic::Block* block; minic::Function* function; }
+%token INT FLOAT BOOL IF ELSE WHILE RETURN INVALID
+%token <str> IDENT INT_LITERAL FLOAT_LITERAL BOOL_LITERAL
+%token EQ LT GT PLUS MINUS STAR SLASH ASSIGN SEMI COMMA LPAREN RPAREN LBRACE RBRACE
+%type <str> type
+%type <node> external decl stmt expr primary
+%type <block> block block_items
+%type <function> function
+%type <str> params
 %left EQ LT GT
 %left PLUS MINUS
 %left STAR SLASH
-%precedence UMINUS
+%left UMINUS
+%nonassoc IF_WITHOUT_ELSE
+%nonassoc ELSE
 %start program
 %%
-program: %empty { minic::root=std::make_shared<minic::Program>(); }
- | program external { minic::root->items.push_back($2); }
+program: /* empty */ { root=std::make_shared<Program>(); }
+ | program external { root->items.emplace_back($2); }
 ;
 external: decl { $$=$1; } | function { $$=$1; };
-type: INT {$$="int";}|FLOAT{$$="float";}|BOOL{$$="bool";};
-decl: type IDENT SEMI {$$=std::make_shared<minic::VarDecl>($1,*$2);delete $2;}
- | type IDENT ASSIGN expr SEMI {$$=std::make_shared<minic::VarDecl>($1,*$2,$4);delete $2;};
-function: type IDENT LPAREN RPAREN block {$$=std::make_shared<minic::Function>();$$->type=$1;$$->name=*$2;delete $2;$$->body=$5;}
- | type IDENT LPAREN param_list RPAREN block {$$=std::make_shared<minic::Function>();$$->type=$1;$$->name=*$2;delete $2;$$->params=$4;$$->body=$6;};
-param_list: type IDENT {$$={{$1,*$2}};delete $2;}|param_list COMMA type IDENT {$1.push_back({$3,*$4});delete $4;$$=$1;};
-block: LBRACE RBRACE {$$=std::make_shared<minic::Block>();}|LBRACE block_items RBRACE {$$=$2;};
-block_items: stmt {auto b=std::make_shared<minic::Block>();b->items.push_back($1);$$=b;}|block_items stmt {$1->items.push_back($2);$$=$1;};
-stmt: decl {$$=$1;}|block {$$=$1;}|IDENT ASSIGN expr SEMI {$$=std::make_shared<minic::Assign>(*$1,$3);delete $1;}|RETURN expr SEMI {$$=std::make_shared<minic::Return>($2);}|RETURN SEMI {$$=std::make_shared<minic::Return>();}|expr SEMI {$$=std::make_shared<minic::ExprStmt>($1);};
-expr: expr PLUS expr {$$=std::make_shared<minic::Binary>("+",$1,$3);}|expr MINUS expr {$$=std::make_shared<minic::Binary>("-",$1,$3);}|expr STAR expr {$$=std::make_shared<minic::Binary>("*",$1,$3);}|expr SLASH expr {$$=std::make_shared<minic::Binary>("/",$1,$3);}|expr EQ expr {$$=std::make_shared<minic::Binary>("==",$1,$3);}|expr LT expr {$$=std::make_shared<minic::Binary>("<",$1,$3);}|expr GT expr {$$=std::make_shared<minic::Binary>(">",$1,$3);}|MINUS expr %prec UMINUS {$$=std::make_shared<minic::Binary>("unary-",std::make_shared<minic::Literal>("0"),$2);}|primary {$$=$1;};
-primary: IDENT {$$=std::make_shared<minic::Identifier>(*$1);delete $1;}|INT_LITERAL {$$=std::make_shared<minic::Literal>(*$1);delete $1;}|FLOAT_LITERAL {$$=std::make_shared<minic::Literal>(*$1);delete $1;}|BOOL_LITERAL {$$=std::make_shared<minic::Literal>(*$1);delete $1;}|LPAREN expr RPAREN {$$=$2;};
+type: INT {$$=strdup("int");}|FLOAT{$$=strdup("float");}|BOOL{$$=strdup("bool");};
+decl: type IDENT SEMI {$$=new VarDecl($1,$2);}
+ | type IDENT ASSIGN expr SEMI {$$=new VarDecl($1,$2,NodePtr($4));};
+function: type IDENT LPAREN RPAREN block {$$=new Function();$$->type=$1;$$->name=$2;$$->body=std::shared_ptr<Block>($5);}
+ | type IDENT LPAREN params RPAREN block {$$=new Function();$$->type=$1;$$->name=$2;$$->body=std::shared_ptr<Block>($6);std::string p($4);size_t start=0;while(start<p.size()){size_t mid=p.find(':',start),end=p.find(';',mid);$$->params.push_back({p.substr(start,mid-start),p.substr(mid+1,end-mid-1)});start=end+1;}};
+params: type IDENT { $$=strdup((std::string($1)+":"+$2+";").c_str()); } | params COMMA type IDENT { $$=strdup((std::string($1)+$3+":"+$4+";").c_str()); };
+block: LBRACE RBRACE {$$=new Block();}|LBRACE block_items RBRACE {$$=$2;};
+block_items: stmt {$$=new Block();$$->items.emplace_back($1);}|block_items stmt {$1->items.emplace_back($2);$$=$1;};
+stmt: decl {$$=$1;}|block {$$=$1;}|IDENT ASSIGN expr SEMI {$$=new Assign($1,NodePtr($3));}|RETURN expr SEMI {$$=new Return(NodePtr($2));}|RETURN SEMI {$$=new Return();}|IF LPAREN expr RPAREN stmt %prec IF_WITHOUT_ELSE {$$=new If(NodePtr($3),NodePtr($5));}|IF LPAREN expr RPAREN stmt ELSE stmt {$$=new If(NodePtr($3),NodePtr($5),NodePtr($7));}|WHILE LPAREN expr RPAREN stmt {$$=new While(NodePtr($3),NodePtr($5));}|expr SEMI {$$=new ExprStmt(NodePtr($1));};
+expr: expr PLUS expr {$$=new Binary("+",NodePtr($1),NodePtr($3));}|expr MINUS expr {$$=new Binary("-",NodePtr($1),NodePtr($3));}|expr STAR expr {$$=new Binary("*",NodePtr($1),NodePtr($3));}|expr SLASH expr {$$=new Binary("/",NodePtr($1),NodePtr($3));}|expr EQ expr {$$=new Binary("==",NodePtr($1),NodePtr($3));}|expr LT expr {$$=new Binary("<",NodePtr($1),NodePtr($3));}|expr GT expr {$$=new Binary(">",NodePtr($1),NodePtr($3));}|MINUS expr %prec UMINUS {$$=new Binary("unary-",NodePtr(new Literal("0")),NodePtr($2));}|primary {$$=$1;};
+primary: IDENT {$$=new Identifier($1);} | INT_LITERAL {$$=new Literal($1);} | FLOAT_LITERAL {$$=new Literal($1);} | BOOL_LITERAL {$$=new Literal($1);} | LPAREN expr RPAREN {$$=$2;};
 %%
+void yyerror(const char* message) { std::cerr << "syntax error: " << message << '\n'; }
