@@ -3,6 +3,16 @@
 #include <unordered_map>
 namespace minic {
 namespace {
+void collectSymbols(const NodePtr& n,const std::string& scope,std::vector<Symbol>& out,int& nextBlock,int& nextOffset){
+ if(auto v=std::dynamic_pointer_cast<VarDecl>(n))out.push_back({v->name,v->type,"variable",scope,nextOffset++,{}});
+ else if(auto f=std::dynamic_pointer_cast<Function>(n)){std::vector<std::string> ps;for(auto&p:f->params)ps.push_back(p.first);out.push_back({f->name,f->type,"function","global",-1,ps});std::string inner=f->name;for(auto&p:f->params)out.push_back({p.second,p.first,"parameter",inner,nextOffset++,{}});for(auto&c:f->body->items)collectSymbols(c,inner,out,nextBlock,nextOffset);}
+ else if(auto b=std::dynamic_pointer_cast<Block>(n)){std::string child=scope+"/block"+std::to_string(nextBlock++);for(auto&c:b->items)collectSymbols(c,child,out,nextBlock,nextOffset);}
+ else if(auto i=std::dynamic_pointer_cast<If>(n)){collectSymbols(i->thenBranch,scope,out,nextBlock,nextOffset);if(i->elseBranch)collectSymbols(i->elseBranch,scope,out,nextBlock,nextOffset);}
+ else if(auto w=std::dynamic_pointer_cast<While>(n))collectSymbols(w->body,scope,out,nextBlock,nextOffset);
+}
+}
+std::vector<Symbol> build_symbols(const Program& p){std::vector<Symbol> out;int nextBlock=0,nextOffset=0;for(auto&item:p.items)collectSymbols(item,"global",out,nextBlock,nextOffset);return out;}
+namespace {
 using Scope=std::vector<std::unordered_set<std::string>>;
 using Types=std::vector<std::unordered_map<std::string,std::string>>;
 struct Signature{std::string result;std::vector<std::string> params;};

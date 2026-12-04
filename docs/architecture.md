@@ -25,3 +25,7 @@ The backend binds only to `127.0.0.1` by default. Compile requests contain sourc
 ## First vertical slice
 
 Build a CLI that accepts source text/file and returns tokens, parse status, and a minimal AST in structured JSON. Then wrap that same core with a localhost API and display editor input, compile action, token list, AST, and diagnostics in the frontend. Add semantic analysis and code generation in later increments.
+
+## Illustrative target instruction set
+
+The current `--asm` output uses a teaching ISA: `LOAD`, `STORE`, `ADD`, `SUB`, `MUL`, `DIV`, `CMP`, `SETEQ`, `SETLT`, `SETGT`, `JMP`, `JNZ`, `PARAM`, `CALL`, and `RET`. Arithmetic/comparison results are in `R1`; function return values are placed in `R0`; `CALL` consumes the most recent `PARAM` values. This output is descriptive and is not executable machine code.
