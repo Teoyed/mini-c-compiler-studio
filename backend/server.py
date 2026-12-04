@@ -66,7 +66,7 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(500, {"error": "invalid_compiler_output"})
                 return
             stages = {}
-            for name, flag in (("tokens", "--tokens"), ("symbols", "--symbols"), ("ir", "--ir"), ("assembly", "--asm")):
+            for name, flag in (("tokens", "--tokens"), ("symbols", "--symbols"), ("ir", "--ir"), ("assembly", "--asm"), ("ast_dot", "--ast-dot")):
                 stage = subprocess.run([str(COMPILER), flag, f.name], cwd=ROOT, capture_output=True, text=True, timeout=5)
                 stages[name] = stage.stdout if stage.returncode == 0 else None
             self._send(200, {"ok": True, "diagnostics": [], "ast": ast, **stages})

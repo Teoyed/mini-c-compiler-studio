@@ -10,7 +10,7 @@
   <header><div><span class="eyebrow">LOCAL COMPILER WORKBENCH</span><h1>Mini-C Studio</h1></div><div class="connection"><i></i> Local engine</div></header>
   <main>
     <section class="editor-panel">
-      <div class="panel-heading"><div><span class="eyebrow">SOURCE</span><h2>Program</h2></div><button id="compile">Compile <span>⌘ ↵</span></button></div>
+      <div class="panel-heading"><div><span class="eyebrow">SOURCE</span><h2>Program</h2></div><div class="editor-actions"><button id="open-file" class="quiet">Open .mc</button><input id="file-input" type="file" accept=".mc,.c,.txt" hidden><button id="save-source" class="quiet">Save</button><button id="compile">Compile <span>⌘ ↵</span></button></div></div>
       <textarea id="source" spellcheck="false" aria-label="Mini-C source code">int sum(int a, int b) {
     return a + b;
 }
@@ -25,9 +25,9 @@ int main() {
       <div class="editor-foot"><span id="status">Ready to compile</span><span>Mini-C · UTF-8</span></div>
     </section>
     <section class="results-panel">
-      <div class="panel-heading"><div><span class="eyebrow">COMPILER PIPELINE</span><h2>Stage output</h2></div><span id="badge" class="badge">IDLE</span></div>
+      <div class="panel-heading"><div><span class="eyebrow">COMPILER PIPELINE</span><h2>Stage output</h2></div><div class="output-actions"><button id="download-output" class="quiet">Download</button><span id="badge" class="badge">IDLE</span></div></div>
       <nav id="tabs" aria-label="Compiler output stages">
-        <button class="active" data-stage="diagnostics">Diagnostics</button><button data-stage="tokens">Tokens</button><button data-stage="ast">AST</button><button data-stage="symbols">Symbols</button><button data-stage="ir">IR</button><button data-stage="assembly">Assembly</button>
+        <button class="active" data-stage="diagnostics">Diagnostics</button><button data-stage="tokens">Tokens</button><button data-stage="ast">AST</button><button data-stage="ast_dot">AST · DOT</button><button data-stage="symbols">Symbols</button><button data-stage="ir">IR</button><button data-stage="assembly">Assembly</button>
       </nav>
       <pre id="output" aria-live="polite">Compile your Mini-C source to inspect each stage.</pre>
     </section>

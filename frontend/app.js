@@ -53,6 +53,22 @@ async function compile() {
 }
 
 compileButton.addEventListener('click', compile);
+document.querySelector('#open-file').addEventListener('click', () => document.querySelector('#file-input').click());
+document.querySelector('#file-input').addEventListener('change', async event => {
+  const file = event.target.files[0];
+  if (file) { source.value = await file.text(); status.textContent = `Loaded ${file.name}`; }
+  event.target.value = '';
+});
+document.querySelector('#save-source').addEventListener('click', () => download('program.mc', source.value));
+document.querySelector('#download-output').addEventListener('click', () => {
+  if (!result) return;
+  const value = activeStage === 'diagnostics' ? result.diagnostics.join('\n') : result[activeStage];
+  if (value != null) download(`program.${activeStage === 'assembly' ? 'asm' : activeStage === 'ast_dot' ? 'dot' : activeStage === 'ir' ? 'ir' : 'txt'}`, typeof value === 'string' ? value : JSON.stringify(value, null, 2));
+});
+function download(name, text) {
+  const url = URL.createObjectURL(new Blob([text], {type: 'text/plain;charset=utf-8'}));
+  const link = document.createElement('a'); link.href = url; link.download = name; link.click(); URL.revokeObjectURL(url);
+}
 document.addEventListener('keydown', event => {
   if ((event.metaKey || event.ctrlKey) && event.key === 'Enter') compile();
 });
