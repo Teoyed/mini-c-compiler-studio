@@ -1,13 +1,27 @@
 #include "minic/ir.hpp"
+#include <cstdlib>
+#include <cmath>
+#include <sstream>
+#include <optional>
 namespace minic {
 namespace {
+std::optional<std::string> constant(const NodePtr& n){
+ if(auto l=std::dynamic_pointer_cast<Literal>(n))return l->value;
+ auto b=std::dynamic_pointer_cast<Binary>(n);if(!b)return {};
+ auto l=constant(b->left),r=constant(b->right);if(!l||!r)return {};
+ char*le=nullptr;char*re=nullptr;double a=std::strtod(l->c_str(),&le),v=std::strtod(r->c_str(),&re);
+ if(!le||*le||!re||*re||(b->op=="/"&&v==0))return {};
+ if(b->op=="==")return a==v?"true":"false";if(b->op=="<")return a<v?"true":"false";if(b->op==">")return a>v?"true":"false";
+ double z=b->op=="+"?a+v:b->op=="-"?a-v:b->op=="*"?a*v:b->op=="/"?a/v:std::nan("");if(std::isnan(z))return {};
+ std::ostringstream s;s<<z;return s.str();
+}
 struct Generator {
  int temp=0,label=0; std::vector<std::string> code;
  std::string expr(const NodePtr& n){
   if(auto x=std::dynamic_pointer_cast<Literal>(n))return x->value;
   if(auto x=std::dynamic_pointer_cast<Identifier>(n))return x->name;
   if(auto x=std::dynamic_pointer_cast<Call>(n)){std::string args;for(auto&a:x->args){auto v=expr(a);code.push_back("param "+v);}auto t="t"+std::to_string(++temp);code.push_back(t+" = call "+x->name+", "+std::to_string(x->args.size()));return t;}
-  if(auto x=std::dynamic_pointer_cast<Binary>(n)){auto l=expr(x->left),r=expr(x->right),t="t"+std::to_string(++temp);code.push_back(t+" = "+l+" "+(x->op=="unary-"?"-":x->op)+" "+r);return t;}
+  if(auto x=std::dynamic_pointer_cast<Binary>(n)){if(auto folded=constant(n))return *folded;auto l=expr(x->left),r=expr(x->right),t="t"+std::to_string(++temp);code.push_back(t+" = "+l+" "+(x->op=="unary-"?"-":x->op)+" "+r);return t;}
   return "?";
  }
  void stmt(const NodePtr& n){
