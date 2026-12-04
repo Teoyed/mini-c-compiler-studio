@@ -22,4 +22,5 @@ struct Block final : Stmt { std::vector<NodePtr> items; std::string json() const
 struct Function final : Node { std::string type,name; std::vector<std::pair<std::string,std::string>> params; std::shared_ptr<Block> body; std::string json() const override; };
 struct Program final : Node { std::vector<NodePtr> items; std::string json() const override; };
 std::string quote(const std::string&);
+std::string to_dot(const Node&);
 }

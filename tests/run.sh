@@ -1,0 +1,14 @@
+#!/bin/sh
+set -eu
+root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+cd "$root"
+make -s
+./build/minic tests/valid.mc >/dev/null
+./build/minic --tokens tests/valid.mc | grep -q 'INT[[:space:]]int[[:space:]]1:1'
+./build/minic --symbols tests/valid.mc | grep -q 'sum[[:space:]]int[[:space:]]function[[:space:]]global'
+./build/minic --ir tests/valid.mc | grep -q '^L[0-9][0-9]*:$'
+./build/minic --asm tests/valid.mc | grep -q '^CALL sum$'
+./build/minic --ast-dot tests/valid.mc | grep -q '^digraph AST'
+if ./build/minic tests/invalid_semantic.mc >/dev/null 2>&1; then echo 'semantic error was accepted' >&2; exit 1; fi
+if ./build/minic tests/invalid_syntax.mc >/dev/null 2>&1; then echo 'syntax error was accepted' >&2; exit 1; fi
+echo 'CLI integration checks passed'
