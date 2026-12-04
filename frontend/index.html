@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mini-C Compiler Studio</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header><div><span class="eyebrow">LOCAL COMPILER WORKBENCH</span><h1>Mini-C Studio</h1></div><div class="connection"><i></i> Local engine</div></header>
+  <main>
+    <section class="editor-panel">
+      <div class="panel-heading"><div><span class="eyebrow">SOURCE</span><h2>Program</h2></div><button id="compile">Compile <span>⌘ ↵</span></button></div>
+      <textarea id="source" spellcheck="false" aria-label="Mini-C source code">int sum(int a, int b) {
+    return a + b;
+}
+
+int main() {
+    int result = sum(3, 4);
+    if (result > 5) {
+        result = result * 2;
+    }
+    return result;
+}</textarea>
+      <div class="editor-foot"><span id="status">Ready to compile</span><span>Mini-C · UTF-8</span></div>
+    </section>
+    <section class="results-panel">
+      <div class="panel-heading"><div><span class="eyebrow">COMPILER PIPELINE</span><h2>Stage output</h2></div><span id="badge" class="badge">IDLE</span></div>
+      <nav id="tabs" aria-label="Compiler output stages">
+        <button class="active" data-stage="diagnostics">Diagnostics</button><button data-stage="tokens">Tokens</button><button data-stage="ast">AST</button><button data-stage="symbols">Symbols</button><button data-stage="ir">IR</button><button data-stage="assembly">Assembly</button>
+      </nav>
+      <pre id="output" aria-live="polite">Compile your Mini-C source to inspect each stage.</pre>
+    </section>
+  </main>
+  <footer>Compilation runs locally · <code>127.0.0.1:8765</code></footer>
+  <script src="app.js"></script>
+</body>
+</html>
