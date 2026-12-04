@@ -1,5 +1,6 @@
 #include "minic/driver.hpp"
 #include "minic/ast.hpp"
+#include "minic/semantic.hpp"
 #include "parser.hpp"
 #include <fstream>
 #include <iostream>
@@ -16,5 +17,7 @@ int main(int argc,char**argv){
  if(tokenMode){while(true){int t=yylex();if(!t)break;if(t==INVALID){std::fclose(yyin);return 1;}}std::fclose(yyin);for(const auto&t:minic::tokens)std::cout<<t.kind<<'\t'<<t.value<<'\t'<<t.line<<':'<<t.column<<'\n';return 0;}
  minic::reset_driver();int status=yyparse();std::fclose(yyin);
  if(status||!minic::root)return 1;
+ auto diagnostics=minic::analyze(*minic::root);
+ if(!diagnostics.empty()){for(const auto& d:diagnostics)std::cerr<<"semantic error: "<<d<<'\n';return 1;}
  std::cout<<minic::root->json()<<'\n';return 0;
 }
