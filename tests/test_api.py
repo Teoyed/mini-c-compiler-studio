@@ -30,11 +30,15 @@ try:
     else:
         raise SystemExit("API did not start")
     assert code == 200 and data["ok"]
+    for stage in ("tokens", "ast", "ast_dot", "symbols", "ir", "assembly"):
+        code, staged = request(json.dumps({"source":"int main(){return 0;}","stage":stage}).encode())
+        assert code == 200 and staged["ok"] and staged.get(stage) is not None, stage
+    assert request(json.dumps({"source":"","stage":"bogus"}).encode())[0] == 400
     assert request(b"[]")[0] == 400
     assert request(b'{"other":"x"}')[0] == 400
     assert request(b"{}", "text/plain")[0] == 415
     assert request(b'{"source":"' + b"x" * 256001 + b'"}')[0] == 413
-    print("5/5 API boundary cases passed")
+    print("12/12 API boundary and stage cases passed")
 finally:
     server.terminate()
     server.wait(timeout=3)

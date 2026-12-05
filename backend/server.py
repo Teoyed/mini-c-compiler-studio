@@ -53,6 +53,11 @@ class Handler(BaseHTTPRequestHandler):
             if not isinstance(source, str):
                 self._send(400, {"error": "source_must_be_string"})
                 return
+            requested_stage = data.get("stage")
+            stages_order = ["tokens", "ast", "ast_dot", "symbols", "ir", "assembly"]
+            if requested_stage is not None and requested_stage not in stages_order:
+                self._send(400, {"error": "unknown_stage", "allowed": stages_order})
+                return
         except (ValueError, json.JSONDecodeError):
             self._send(400, {"error": "invalid_json"})
             return
@@ -76,7 +81,9 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(500, {"error": "invalid_compiler_output"})
                 return
             stages = {}
-            for name, flag in (("tokens", "--tokens"), ("symbols", "--symbols"), ("ir", "--ir"), ("assembly", "--asm"), ("ast_dot", "--ast-dot")):
+            commands = (("tokens", "--tokens"), ("symbols", "--symbols"), ("ir", "--ir"), ("assembly", "--asm"), ("ast_dot", "--ast-dot"))
+            selected = [item for item in commands if requested_stage is None or item[0] == requested_stage]
+            for name, flag in selected:
                 try:
                     stage = subprocess.run([str(COMPILER), flag, f.name], cwd=ROOT, capture_output=True, text=True, timeout=5)
                 except subprocess.TimeoutExpired:
