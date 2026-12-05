@@ -3,7 +3,7 @@ const source = $('#source'), output = $('#output'), statusEl = $('#status'), bad
 const compileButton = $('#compile'), hl = $('#highlight code'), hlPre = $('#highlight');
 const gutter = $('#gutter'), pos = $('#pos'), tabs = $('#tabs'), conn = $('#conn');
 let result = null, activeStage = 'diagnostics', lineCount = 0, stageIndex = 0;
-const stageOrder = ['tokens', 'ast', 'ast_dot', 'symbols', 'ir', 'assembly'];
+const stageOrder = ['tokens', 'ast', 'ast_dot', 'semantic', 'symbols', 'ir', 'assembly'];
 
 /* ---------- Syntax highlighting (Mini-C editor) ---------- */
 const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');

@@ -54,7 +54,7 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(400, {"error": "source_must_be_string"})
                 return
             requested_stage = data.get("stage")
-            stages_order = ["tokens", "ast", "ast_dot", "symbols", "ir", "assembly"]
+            stages_order = ["tokens", "ast", "ast_dot", "semantic", "symbols", "ir", "assembly"]
             if requested_stage is not None and requested_stage not in stages_order:
                 self._send(400, {"error": "unknown_stage", "allowed": stages_order})
                 return
@@ -67,13 +67,33 @@ class Handler(BaseHTTPRequestHandler):
         with tempfile.NamedTemporaryFile("w", suffix=".mc", encoding="utf-8", delete=True) as f:
             f.write(source)
             f.flush()
+            if requested_stage in ("tokens", "ast", "ast_dot"):
+                flag = {"tokens":"--tokens", "ast":"--ast", "ast_dot":"--ast-dot"}[requested_stage]
+                try:
+                    stage = subprocess.run([str(COMPILER), flag, f.name], cwd=ROOT, capture_output=True, text=True, timeout=5)
+                except subprocess.TimeoutExpired:
+                    self._send(408, {"error":"stage_timeout","stage":requested_stage})
+                    return
+                if stage.returncode:
+                    self._send(200, {"ok":False,"stage":requested_stage,"diagnostics":stage.stderr.splitlines()})
+                elif requested_stage == "ast":
+                    self._send(200, {"ok":True,"stage":requested_stage,"ast":json.loads(stage.stdout),"diagnostics":[]})
+                else:
+                    self._send(200, {"ok":True,"stage":requested_stage,requested_stage:stage.stdout,"diagnostics":[]})
+                return
             try:
                 result = subprocess.run([str(COMPILER), f.name], cwd=ROOT, capture_output=True, text=True, timeout=5)
             except subprocess.TimeoutExpired:
                 self._send(408, {"error": "compile_timeout"})
                 return
             if result.returncode:
-                self._send(200, {"ok": False, "diagnostics": result.stderr.splitlines(), "ast": None})
+                if requested_stage == "semantic":
+                    self._send(200, {"ok": False, "stage":"semantic", "diagnostics": result.stderr.splitlines()})
+                else:
+                    self._send(200, {"ok": False, "diagnostics": result.stderr.splitlines(), "ast": None})
+                return
+            if requested_stage == "semantic":
+                self._send(200, {"ok":True,"stage":"semantic","semantic":"No semantic diagnostics.","diagnostics":[]})
                 return
             try:
                 ast = json.loads(result.stdout)
