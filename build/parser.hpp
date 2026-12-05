@@ -52,21 +52,28 @@
      FLOAT_LITERAL = 268,
      BOOL_LITERAL = 269,
      EQ = 270,
-     LT = 271,
-     GT = 272,
-     PLUS = 273,
-     MINUS = 274,
-     STAR = 275,
-     SLASH = 276,
-     ASSIGN = 277,
-     SEMI = 278,
-     COMMA = 279,
-     LPAREN = 280,
-     RPAREN = 281,
-     LBRACE = 282,
-     RBRACE = 283,
-     UMINUS = 284,
-     IF_WITHOUT_ELSE = 285
+     NE = 271,
+     LT = 272,
+     LE = 273,
+     GT = 274,
+     GE = 275,
+     AND = 276,
+     OR = 277,
+     NOT = 278,
+     PLUS = 279,
+     MINUS = 280,
+     STAR = 281,
+     SLASH = 282,
+     ASSIGN = 283,
+     SEMI = 284,
+     COMMA = 285,
+     LPAREN = 286,
+     RPAREN = 287,
+     LBRACE = 288,
+     RBRACE = 289,
+     UNOT = 290,
+     UMINUS = 291,
+     IF_WITHOUT_ELSE = 292
    };
 #endif
 /* Tokens.  */
@@ -83,21 +90,28 @@
 #define FLOAT_LITERAL 268
 #define BOOL_LITERAL 269
 #define EQ 270
-#define LT 271
-#define GT 272
-#define PLUS 273
-#define MINUS 274
-#define STAR 275
-#define SLASH 276
-#define ASSIGN 277
-#define SEMI 278
-#define COMMA 279
-#define LPAREN 280
-#define RPAREN 281
-#define LBRACE 282
-#define RBRACE 283
-#define UMINUS 284
-#define IF_WITHOUT_ELSE 285
+#define NE 271
+#define LT 272
+#define LE 273
+#define GT 274
+#define GE 275
+#define AND 276
+#define OR 277
+#define NOT 278
+#define PLUS 279
+#define MINUS 280
+#define STAR 281
+#define SLASH 282
+#define ASSIGN 283
+#define SEMI 284
+#define COMMA 285
+#define LPAREN 286
+#define RPAREN 287
+#define LBRACE 288
+#define RBRACE 289
+#define UNOT 290
+#define UMINUS 291
+#define IF_WITHOUT_ELSE 292
 
 
 
@@ -107,7 +121,7 @@ typedef union YYSTYPE
 #line 14 "compiler/src/parser.y"
 { char* str; minic::Node* node; minic::Block* block; minic::Function* function; std::vector<minic::NodePtr>* args; }
 /* Line 1529 of yacc.c.  */
-#line 111 "build/parser.hpp"
+#line 125 "build/parser.hpp"
 	YYSTYPE;
 # define yystype YYSTYPE /* obsolescent; will be withdrawn */
 # define YYSTYPE_IS_DECLARED 1

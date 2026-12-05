@@ -1,0 +1,1745 @@
+% =====================================================================
+%  Mini-C Compiler Studio -- Design & Implementation Report
+%  Build with XeLaTeX (run twice for the table of contents):
+%      xelatex main.tex && xelatex main.tex
+%  or: latexmk -xelatex main.tex
+% =====================================================================
+\documentclass[11pt,a4paper]{article}
+
+% ---------- Front-matter data (edit freely) --------------------------
+\newcommand{\reporttitle}{Mini-C Compiler Studio}
+\newcommand{\reportsubtitle}{Design and Implementation of a Compiler for an Educational Subset of C}
+\newcommand{\reportauthor}{Reza}
+\newcommand{\reportuniversity}{University of Mazandaran}
+\newcommand{\reportdepartment}{Department of Computer Engineering}
+\newcommand{\reportcourse}{Compiler Design}
+\newcommand{\reportproject}{Project 1 --- C-Mini Compiler}
+\newcommand{\reportinstructor}{}   % leave empty to hide
+\newcommand{\reportrepo}{https://github.com/Teoyed/mini-c-compiler-studio}
+
+% ---------- Page geometry --------------------------------------------
+\usepackage[a4paper,top=2.5cm,bottom=2.4cm,left=2.4cm,right=2.4cm,headheight=15pt,footskip=1.1cm]{geometry}
+
+% ---------- Fonts ----------------------------------------------------
+\usepackage{fontspec}
+\setmainfont{TeX Gyre Pagella}[Ligatures=TeX]
+\setsansfont{TeX Gyre Heros}[Ligatures=TeX,Scale=MatchLowercase]
+\setmonofont{lmmono10-regular}[Extension=.otf,ItalicFont=lmmono10-italic,BoldFont=lmmonolt10-bold,BoldItalicFont=lmmonolt10-boldoblique,Scale=MatchLowercase]
+\usepackage{microtype}
+\usepackage{etoolbox}
+\usepackage{amsmath}
+\linespread{1.07}
+\setlength{\parskip}{0.55em}
+\setlength{\parindent}{0pt}
+\usepackage{enumitem}
+\setlist{itemsep=0.15em,topsep=0.3em,parsep=0.1em,leftmargin=1.5em}
+
+% ---------- Colour palette -------------------------------------------
+\usepackage[table,dvipsnames]{xcolor}
+\definecolor{ink}{HTML}{14213D}
+\definecolor{azure}{HTML}{2B59C3}
+\definecolor{tealc}{HTML}{0E9F8E}
+\definecolor{amber}{HTML}{E8912D}
+\definecolor{rose}{HTML}{D6455D}
+\definecolor{paper}{HTML}{F5F7FB}
+\definecolor{mist}{HTML}{E3E8F3}
+\definecolor{slate}{HTML}{5B6478}
+\definecolor{violet}{HTML}{6C4FD0}
+
+% ---------- Graphics / TikZ ------------------------------------------
+\usepackage{graphicx}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,fit,backgrounds,calc,decorations.pathreplacing}
+\usepackage{forest}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.17}
+
+% ---------- Tables ---------------------------------------------------
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\renewcommand{\arraystretch}{1.28}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\arrayrulecolor{mist}
+\newcommand{\hdr}[1]{\textsf{\bfseries\color{white}#1}}
+\newcommand{\tablehead}{\rowcolor{ink}}
+
+% ---------- Boxes & listings -----------------------------------------
+\usepackage{listings}
+\usepackage[most]{tcolorbox}
+\tcbuselibrary{listings,skins,breakable}
+
+\lstdefinestyle{mcbase}{
+  basicstyle=\ttfamily\footnotesize\color{ink},
+  columns=fixed, keepspaces=true, showstringspaces=false,
+  upquote=true, tabsize=4, breaklines=true, breakatwhitespace=false,
+  commentstyle=\color{slate}\itshape,
+  keywordstyle=\color{azure}\bfseries,
+  keywordstyle=[2]\color{tealc}\bfseries,
+  keywordstyle=[3]\color{rose},
+  identifierstyle=\color{ink},
+}
+\lstdefinelanguage{minic}{
+  morekeywords={if,else,while,return},
+  morekeywords=[2]{int,float,bool},
+  morekeywords=[3]{true,false},
+  sensitive=true, morecomment=[l]{//},
+}
+\lstdefinelanguage{tac}{
+  morekeywords={goto,if,param,call,return,int_to_float},
+  alsoletter={_},
+  moredelim=[is][\color{amber}\bfseries]{<<}{>>},
+  morecomment=[l]{;;},
+}
+\lstdefinelanguage{asmx}{
+  morekeywords={LOAD,STORE,ADD,SUB,MUL,DIV,CMP,SETEQ,SETNE,SETLT,SETLE,SETGT,SETGE,NOT,ITOF,JMP,JNZ,PARAM,CALL,RET},
+  morekeywords=[2]{R0,R1},
+  moredelim=[is][\color{amber}\bfseries]{<<}{>>},
+  morecomment=[l]{;;},
+}
+\lstdefinelanguage{ebnf}{
+  morecomment=[s]{(*}{*)},
+}
+\lstdefinelanguage{plain}{}
+
+\newtcblisting{codebox}[2][]{
+  enhanced, unbreakable, listing only,
+  colback=paper, colframe=mist, boxrule=0.7pt, arc=3pt,
+  left=9pt, right=9pt, top=5pt, bottom=5pt,
+  before skip=7pt, after skip=9pt,
+  listing options={style=mcbase,language=#2},
+  fonttitle=\sffamily\bfseries\scriptsize, coltitle=white,
+  attach boxed title to top left={xshift=9pt,yshift=-2.1mm},
+  boxed title style={colback=ink,colframe=ink,arc=2pt,boxrule=0pt,top=1.5pt,bottom=1.5pt,left=5pt,right=5pt},
+  #1}
+
+\newtcblisting{shellbox}[1][]{
+  enhanced, breakable, listing only,
+  colback=ink, colframe=ink, boxrule=0pt, arc=3pt,
+  left=9pt, right=9pt, top=5pt, bottom=5pt,
+  before skip=7pt, after skip=9pt,
+  listing options={style=mcbase,language=plain,basicstyle=\ttfamily\footnotesize\color{white},identifierstyle=\color{white},commentstyle=\color{white!60!ink}},
+  fonttitle=\sffamily\bfseries\scriptsize, coltitle=ink,
+  attach boxed title to top left={xshift=9pt,yshift=-2.1mm},
+  boxed title style={colback=amber,colframe=amber,arc=2pt,boxrule=0pt,top=1.5pt,bottom=1.5pt,left=5pt,right=5pt},
+  #1}
+
+\newtcolorbox{callout}[2][]{
+  enhanced, breakable, colback=azure!5, colframe=azure!5, boxrule=0pt, arc=2pt,
+  borderline west={3pt}{0pt}{azure}, left=11pt, right=9pt, top=6pt, bottom=6pt,
+  before skip=8pt, after skip=10pt,
+  title={#2}, fonttitle=\sffamily\bfseries\small, coltitle=azure,
+  colbacktitle=azure!5, titlerule=0pt, toptitle=2pt, bottomtitle=0pt,
+  #1}
+\newtcolorbox{designnote}[2][]{
+  enhanced, breakable, colback=amber!8, colframe=amber!8, boxrule=0pt, arc=2pt,
+  borderline west={3pt}{0pt}{amber}, left=11pt, right=9pt, top=6pt, bottom=6pt,
+  before skip=8pt, after skip=10pt,
+  title={#2}, fonttitle=\sffamily\bfseries\small, coltitle=amber!85!black,
+  colbacktitle=amber!8, titlerule=0pt, toptitle=2pt, bottomtitle=0pt,
+  #1}
+\newtcolorbox{limitbox}[2][]{
+  enhanced, breakable, colback=rose!5, colframe=rose!5, boxrule=0pt, arc=2pt,
+  borderline west={3pt}{0pt}{rose}, left=11pt, right=9pt, top=6pt, bottom=6pt,
+  before skip=8pt, after skip=10pt,
+  title={#2}, fonttitle=\sffamily\bfseries\small, coltitle=rose,
+  colbacktitle=rose!5, titlerule=0pt, toptitle=2pt, bottomtitle=0pt,
+  #1}
+
+% inline code (underscore-safe) and status badges
+\newcommand{\code}[1]{{\small\texttt{\detokenize{#1}}}}
+\newcommand{\badge}[2]{\tcbox[on line,colback=#1!14,colframe=#1!14,boxsep=0pt,left=3.5pt,right=3.5pt,top=1.2pt,bottom=1.2pt,arc=2.5pt,boxrule=0pt,fontupper=\sffamily\bfseries\scriptsize\color{#1!75!black}]{#2}}
+\newcommand{\done}{\badge{tealc}{DONE}}
+\newcommand{\extra}{\badge{azure}{EXTRA}}
+\newcommand{\partialdone}{\badge{amber}{PARTIAL}}
+\newcommand{\notimpl}{\badge{rose}{NOT DONE}}
+
+% ---------- Headings -------------------------------------------------
+\usepackage{titlesec}
+\titleformat{\section}[block]
+  {\sffamily\bfseries\LARGE\color{ink}}
+  {\tikz[baseline=(n.base)]\node[fill=azure,text=white,rounded corners=3pt,inner xsep=6pt,inner ysep=3.5pt,minimum width=1.9em] (n){\large\thesection};}
+  {0.7em}{}
+  [\vspace{-0.15em}{\color{mist}\titlerule[1.1pt]}]
+\titlespacing*{\section}{0pt}{2.2em}{0.9em}
+\titleformat{\subsection}
+  {\sffamily\bfseries\large\color{ink}}{\color{azure}\thesubsection}{0.6em}{}
+\titlespacing*{\subsection}{0pt}{1.5em}{0.35em}
+\titleformat{\subsubsection}
+  {\sffamily\bfseries\normalsize\color{slate}}{\thesubsubsection}{0.6em}{}
+\titlespacing*{\subsubsection}{0pt}{1.1em}{0.2em}
+\setcounter{secnumdepth}{2}
+\setcounter{tocdepth}{2}
+
+% ---------- Captions -------------------------------------------------
+\usepackage{caption}
+\captionsetup{font={small,sf},labelfont={bf,color=azure},labelsep=period,justification=raggedright,singlelinecheck=false,skip=6pt}
+\usepackage{float}
+
+% ---------- Header / footer ------------------------------------------
+\usepackage{fancyhdr}
+\usepackage{lastpage}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\sffamily\small\color{slate}\reporttitle}
+\fancyhead[R]{\sffamily\small\color{slate}\leftmark}
+\fancyfoot[L]{\sffamily\scriptsize\color{slate}\reportcourse\ \textbullet\ \reportproject}
+\fancyfoot[R]{\sffamily\small\color{ink}\thepage\,\color{slate}/\,\pageref{LastPage}}
+\renewcommand{\headrulewidth}{0pt}
+\renewcommand{\footrulewidth}{0pt}
+\renewcommand{\sectionmark}[1]{\markboth{\thesection\hspace{0.5em}#1}{}}
+\fancypagestyle{plain}{\fancyhf{}\fancyfoot[R]{\sffamily\small\color{ink}\thepage}}
+
+% ---------- Hyperlinks (load last) -----------------------------------
+\usepackage[colorlinks=true,linkcolor=azure,urlcolor=azure,citecolor=azure,
+  pdftitle={Mini-C Compiler Studio --- Design and Implementation Report},
+  pdfauthor={\reportauthor},pdfsubject={Compiler design project report}]{hyperref}
+
+% =====================================================================
+\begin{document}
+\pagenumbering{roman}
+
+% ---------------------------- Title page -----------------------------
+\newgeometry{margin=0cm}
+\begin{titlepage}
+\thispagestyle{empty}
+\begin{tikzpicture}[remember picture,overlay]
+  % hero block
+  \fill[ink] (current page.north west) rectangle ([yshift=-15.6cm]current page.north east);
+  \fill[azure,opacity=0.55] ([xshift=13.2cm,yshift=1.6cm]current page.north west) circle (6.2cm);
+  \begin{scope}
+    \clip (current page.north west) rectangle ([yshift=-15.6cm]current page.north east);
+    \fill[violet,opacity=0.35] ([xshift=19.5cm,yshift=-12.5cm]current page.north west) circle (4.6cm);
+    \fill[tealc,opacity=0.30] ([xshift=-1.0cm,yshift=-14.8cm]current page.north west) circle (3.2cm);
+  \end{scope}
+  \fill[amber] ([xshift=2.6cm,yshift=-2.55cm]current page.north west) rectangle +(1.5cm,0.13cm);
+
+  % kicker + title
+  \node[anchor=north west,text=white,font=\sffamily\bfseries\small,inner sep=0]
+    at ([xshift=2.6cm,yshift=-3.0cm]current page.north west) {\MakeUppercase{\reportcourse}\ \ \textbullet\ \ \MakeUppercase{\reportproject}};
+  \node[anchor=north west,text=white,font=\sffamily\bfseries\fontsize{46}{50}\selectfont,inner sep=0,align=left,text width=15cm]
+    at ([xshift=2.6cm,yshift=-4.1cm]current page.north west) {Mini-C\\Compiler Studio};
+  \node[anchor=north west,text=white!82!ink,font=\sffamily\fontsize{14.5}{19}\selectfont,inner sep=0,align=left,text width=12.8cm]
+    at ([xshift=2.6cm,yshift=-8.7cm]current page.north west) {\reportsubtitle};
+
+  % pipeline motif
+  \foreach \i/\lab [count=\k from 0] in {Lexer/lex,Parser/parse,AST/ast,Semantic/sem,IR/ir,ASM/asm} {
+    \pgfmathsetmacro{\xx}{2.6+\k*2.9}
+    \node[anchor=west,minimum width=2.25cm,minimum height=0.95cm,rounded corners=4pt,
+          fill=white,fill opacity=0.10,draw=white,draw opacity=0.55,line width=0.6pt,
+          text=white,font=\sffamily\bfseries\small,text opacity=1]
+      (s\k) at ([xshift=\xx cm,yshift=-12.9cm]current page.north west) {\i};
+  }
+  \foreach \a/\b in {0/1,1/2,2/3,3/4,4/5} {
+    \draw[-{Stealth[length=5pt]},white,opacity=0.75,line width=0.8pt] (s\a.east) -- (s\b.west);
+  }
+  \node[anchor=north west,text=white!70!ink,font=\ttfamily\footnotesize,inner sep=0]
+    at ([xshift=2.6cm,yshift=-14.15cm]current page.north west) {int main() \{ return sum(3, 4); \}\ \ $\rightarrow$\ \ CALL sum};
+
+  % details block
+  \node[anchor=north west,text=ink,font=\sffamily\bfseries\Large,inner sep=0]
+    at ([xshift=2.6cm,yshift=-17.0cm]current page.north west) {\reportauthor};
+  \node[anchor=north west,text=slate,font=\sffamily\normalsize,inner sep=0,align=left]
+    at ([xshift=2.6cm,yshift=-18.0cm]current page.north west)
+    {\reportdepartment\\ \reportuniversity\ifdefempty{\reportinstructor}{}{\\ Instructor: \reportinstructor}};
+  \draw[mist,line width=1pt] ([xshift=2.6cm,yshift=-20.9cm]current page.north west) -- ([xshift=-2.6cm,yshift=-20.9cm]current page.north east);
+  \node[anchor=north west,text=slate,font=\sffamily\small,inner sep=0,align=left]
+    at ([xshift=2.6cm,yshift=-21.3cm]current page.north west)
+    {\textbf{\color{ink}Repository}\\[2pt] \texttt{\reportrepo}};
+  \node[anchor=north east,text=slate,font=\sffamily\small,inner sep=0,align=right]
+    at ([xshift=-2.6cm,yshift=-21.3cm]current page.north east)
+    {\textbf{\color{ink}Report date}\\[2pt] \today};
+  \fill[ink] ([yshift=0.55cm]current page.south west) rectangle (current page.south east);
+  \fill[amber] ([yshift=0.55cm]current page.south west) rectangle +(4.2cm,0.08cm);
+\end{tikzpicture}
+\end{titlepage}
+\restoregeometry
+\clearpage
+% ---------------------------- Abstract -------------------------------
+\section*{\sffamily\bfseries\LARGE\color{ink}Abstract}
+\vspace{-0.4em}
+This report documents the design, implementation and evaluation of \textbf{Mini-C Compiler Studio}, a complete compiler for \emph{Mini-C}, an educational subset of the C language. The compiler takes a source program through lexical analysis (Flex), parsing (Bison), abstract-syntax-tree construction, semantic analysis with a scoped symbol table, three-address-code generation with three simple optimizations, and finally generation of documented pseudo-assembly. Every stage is exposed through a command-line interface, and a local web application lets a user watch a program move through the real stages one at a time.
+
+The design rule that shaped the project is a strict separation of concerns: the C++17 engine owns \emph{all} language behaviour, while the HTTP adapter and the browser interface only display what the engine produced. The report describes each stage, justifies the main design decisions, shows real output produced by the compiler, summarises the test evidence, and is explicit about the known limitations of the current implementation.
+
+\vspace{0.9em}
+\begin{center}
+\begin{tikzpicture}[stat/.style={rounded corners=4pt,fill=paper,draw=mist,line width=0.8pt,minimum width=3.7cm,minimum height=1.75cm,align=center,inner sep=4pt}]
+  \node[stat] (a) at (0,0) {{\sffamily\bfseries\fontsize{24}{26}\selectfont\color{azure}7}\\[-1pt]{\sffamily\scriptsize\color{slate}inspectable compiler stages}};
+  \node[stat] (b) at (4.05,0) {{\sffamily\bfseries\fontsize{24}{26}\selectfont\color{tealc}41}\\[-1pt]{\sffamily\scriptsize\color{slate}CLI acceptance cases}};
+  \node[stat] (c) at (8.1,0) {{\sffamily\bfseries\fontsize{24}{26}\selectfont\color{amber}16}\\[-1pt]{\sffamily\scriptsize\color{slate}API boundary checks}};
+  \node[stat] (d) at (12.15,0) {{\sffamily\bfseries\fontsize{24}{26}\selectfont\color{violet}0}\\[-1pt]{\sffamily\scriptsize\color{slate}grammar conflicts in Bison}};
+\end{tikzpicture}
+\end{center}
+
+\clearpage
+\tableofcontents
+\clearpage
+\pagenumbering{arabic}
+
+% =====================================================================
+\section{Introduction}\label{sec:intro}
+
+\subsection{Goals}
+The project brief asks for the design and implementation of a compiler for a C-like language, covering lexical analysis, parsing, semantic analysis, a symbol table, intermediate-code generation, target-code generation and a few simple optimizations. The goal is not to support all of C, but to build a \emph{small yet complete} language whose every phase is real, testable and explainable.
+
+Mini-C Compiler Studio pursues three goals:
+\begin{enumerate}
+  \item \textbf{Completeness.} Every phase of the classic compiler pipeline is implemented end to end, from characters to assembly.
+  \item \textbf{Transparency.} Each phase produces an inspectable artefact (token list, AST as JSON or Graphviz DOT, symbol table, three-address code, assembly) that can be printed from the command line.
+  \item \textbf{Verifiability.} Behaviour is pinned down by automated tests, so that the compiler can be changed with confidence.
+\end{enumerate}
+
+\subsection{Scope}
+Mini-C supports the types \code{int}, \code{float} and \code{bool}; global and local variables; function prototypes, definitions, calls and recursion; assignment; \code{if}/\code{else}, \code{while} and \code{return}; nested blocks; arithmetic, comparison and logical operators with short-circuit evaluation; and implicit widening from \code{int} to \code{float}. Pointers, arrays, structures, strings, the preprocessor and the standard library are deliberately out of scope. The generated assembly is a teaching instruction set and is not meant to run on a real processor.
+
+\subsection{Toolchain}
+\begin{table}[H]
+\centering
+\begin{tabularx}{\textwidth}{@{}>{\bfseries}L{3.6cm}Y@{}}
+\toprule
+\tablehead \hdr{Tool} & \hdr{Role in the project}\\
+\midrule
+Flex 2.6+ & Generates the lexer from \code{compiler/src/lexer.l}.\\
+Bison 2.3+ & Generates the LALR(1) parser from \code{compiler/src/parser.y}; builds AST nodes in the grammar actions.\\
+C++17 & AST classes, semantic analyzer, symbol table, IR generator, optimizer, target generator and CLI driver.\\
+GNU Make / CMake & Build orchestration. Make is the verified path; CMake is an optional alternative.\\
+Python 3.10+ & Local HTTP adapter (\code{backend/server.py}) and the acceptance test suites.\\
+HTML, CSS, JavaScript & The static browser interface, \emph{Compiler Studio}, with no framework dependencies.\\
+Graphviz DOT & Textual export of the AST (\code{--ast-dot}) for rendering with \code{dot}.\\
+Git & Version control; the history contains 30 commits.\\
+\bottomrule
+\end{tabularx}
+\caption{Tools used and what each one is responsible for.}
+\end{table}
+
+\begin{callout}{Verification environment}
+All outputs quoted in this report were produced by building the repository from the Flex and Bison sources with \textbf{Flex 2.6.4, Bison 3.8.2, g++ 13.3 and Python 3.12}, and running the compiler on the listed programs. The CLI suite, the 41 acceptance cases and the 16 API checks all passed in that environment.
+\end{callout}
+
+\subsection{Requirements and how they are met}
+Table~\ref{tab:trace} traces every deliverable of the project brief to its implementation. Where the implementation deliberately differs from the brief, the difference is stated openly in the last column.
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\textwidth}{@{}L{3.9cm}L{1.9cm}Y@{}}
+\toprule
+\tablehead \hdr{Requirement} & \hdr{Status} & \hdr{Implementation and remarks}\\
+\midrule
+Types \code{int}, \code{float}, \code{bool} & \done & Keywords in the lexer, three type nonterminals in the grammar, type checks in the semantic analyzer.\\
+Arithmetic, comparison expressions & \done \extra & Brief asks for \code{+ - * /} and comparisons. Added \code{!=}, \code{<=}, \code{>=}, \code{&&}, \code{||}, \code{!}.\\
+Assignment, \code{if}, \code{if-else}, \code{while}, \code{return} & \done & Statement nodes in the AST; labelled control flow in the IR.\\
+Functions: definition, parameters, return value & \done \extra & Prototypes, forward calls and recursion are also supported.\\
+Global, function and block scopes & \done & Scope stack in the analyzer; scope paths such as \code{main/block0} in the symbol table.\\
+Lexical, syntax and semantic errors & \done & All three classes are reported with \code{line:column}, except a top-level \code{return} (Section~\ref{sec:errors}).\\
+Lexer tokens and lexical errors & \done & All required tokens exist. Illegal characters are reported. The language has no string literals, so ``unterminated string'' cannot occur.\\
+Parser with correct precedence and AST & \done & Precedence declared in Bison; \code{dangling else} bound to the nearest \code{if}.\\
+AST nodes and Graphviz output & \done & Eleven required node kinds plus \code{Block} and \code{ExprStmt}; JSON and DOT export.\\
+Seven required semantic checks & \done & Undefined variable, duplicate declaration, assignment type mismatch, operator type mismatch, wrong argument count, wrong return type, \code{return} outside a function.\\
+Symbol table with name, kind, type, scope, offset, parameters & \done & Return type is stored in the \code{type} field of a function symbol.\\
+Three-address code with labels & \done & Temporaries \code{t1}, \code{t2}, \dots{} and labels \code{L1}, \code{L2}, \dots{}\\
+Documented target code & \done & Teaching ISA of 20 instructions (Section~\ref{sec:codegen}).\\
+Simple optimizations & \done & Constant folding, algebraic simplification, constant control-flow reduction.\\
+At least 20 test programs & \done & 41 inline acceptance cases, 11 fixture files and 2 examples.\\
+CFG visualisation (suggested tool) & \notimpl & Only the AST is exported to Graphviz. No basic-block or CFG construction.\\
+Design report and demo & \done & This report, \code{docs/final-report.md} and \code{docs/demo.md}.\\
+\bottomrule
+\end{tabularx}
+\caption{Traceability from the project brief to the implementation.}\label{tab:trace}
+\end{table}
+
+% =====================================================================
+\section{The Mini-C Language}\label{sec:lang}
+
+\subsection{A first look}
+The following program is the running example of the project brief. It is accepted by the compiler unchanged, and the same program is followed through every stage in Section~\ref{sec:walkthrough}.
+
+\begin{codebox}[title={examples: spec.mc}]{minic}
+int sum(int a, int b) {
+    int s;
+    s = a + b;
+    return s;
+}
+
+int main() {
+    int r;
+    r = sum(3, 4);
+    if (r > 5) {
+        r = r * 2;
+    }
+    return r;
+}
+\end{codebox}
+
+\subsection{Lexical conventions}
+\begin{table}[H]
+\centering
+\begin{tabularx}{\textwidth}{@{}>{\bfseries}L{3.3cm}Y@{}}
+\toprule
+\tablehead \hdr{Category} & \hdr{Definition}\\
+\midrule
+Keywords & \code{int float bool if else while return true false}\\
+Identifiers & \code{[A-Za-z_][A-Za-z0-9_]*}, case-sensitive.\\
+Integer literals & One or more decimal digits.\\
+Float literals & A decimal point with digits on at least one side, for example \code{3.5}, \code{2.} or \code{.25}.\\
+Operators & \code{+ - * / = == != < <= > >= && || !}\\
+Punctuation & \code{; , ( ) { }}\\
+Comments & \code{//} to the end of the line. Whitespace is ignored.\\
+\bottomrule
+\end{tabularx}
+\caption{Lexical conventions of Mini-C.}
+\end{table}
+
+\subsection{Types and conversions}
+Mini-C has three distinct types. The only implicit conversion is \emph{widening} from \code{int} to \code{float}; narrowing and numeric-to-boolean conversions are errors rather than warnings, which keeps the type rules simple and predictable.
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\textwidth}{@{}>{\bfseries}L{3.4cm}L{3.2cm}Y@{}}
+\toprule
+\tablehead \hdr{Construct} & \hdr{Operand types} & \hdr{Result}\\
+\midrule
+\code{+ - * /} & \code{int}, \code{float} (mixed allowed) & \code{float} if either operand is \code{float}, otherwise \code{int}.\\
+\code{< <= > >=} & numeric (mixed allowed) & \code{bool}. A mixed pair is compared as \code{float}.\\
+\code{== !=} & equal types, or numeric & \code{bool}.\\
+\code{&&  ||} & \code{bool}, \code{bool} & \code{bool}, evaluated left to right with short-circuiting.\\
+Unary \code{-} & numeric & Type of the operand.\\
+Unary \code{!} & \code{bool} & \code{bool}.\\
+\code{if}, \code{while} condition & \code{bool} & ---. An \code{int} condition is an error, as in the case of \code{if (1)}.\\
+Assignment, initializer, argument, \code{return} & target type or \code{int}\,$\to$\,\code{float} & ---. Any other mismatch is an error.\\
+\bottomrule
+\end{tabularx}
+\caption{Typing rules. The same rules are applied by the semantic analyzer and the IR generator.}
+\end{table}
+
+\subsection{Operator precedence}
+\begin{table}[H]
+\centering
+\begin{tabularx}{\textwidth}{@{}L{1.7cm}L{4.4cm}L{2.7cm}Y@{}}
+\toprule
+\tablehead \hdr{Level} & \hdr{Operators} & \hdr{Associativity} & \hdr{Note}\\
+\midrule
+1 (lowest) & \code{||} & left & Short-circuit.\\
+2 & \code{&&} & left & Short-circuit.\\
+3 & \code{== !=} & left & \\
+4 & \code{< <= > >=} & left & \\
+5 & \code{+ -} & left & \\
+6 & \code{* /} & left & \\
+7 (highest) & unary \code{-} \code{!} & right & \\
+\bottomrule
+\end{tabularx}
+\caption{Operator precedence, from lowest to highest binding strength.}
+\end{table}
+
+\subsection{Grammar}
+The grammar below is the EBNF specification that the Bison grammar implements. Assignment is a \emph{statement}, not an expression, and function calls are expressions.
+
+\begin{codebox}[breakable,title={docs/language.md -- grammar (EBNF)}]{ebnf}
+program        = { external } ;
+external       = type identifier ( function_tail | [ "=" expression ] ";" ) ;
+function_tail  = "(" [ parameters ] ")" ( block | ";" ) ;
+parameters     = parameter { "," parameter } ;
+parameter      = type identifier ;
+type           = "int" | "float" | "bool" ;
+block          = "{" { declaration | statement } "}" ;
+declaration    = type identifier [ "=" expression ] ";" ;
+statement      = block | identifier "=" expression ";"
+               | "if" "(" expression ")" statement [ "else" statement ]
+               | "while" "(" expression ")" statement
+               | "return" [ expression ] ";"
+               | expression ";" ;
+expression     = logical_or ;
+logical_or     = logical_and { "||" logical_and } ;
+logical_and    = equality { "&&" equality } ;
+equality       = relation { ( "==" | "!=" ) relation } ;
+relation       = additive { ( "<" | "<=" | ">" | ">=" ) additive } ;
+additive       = multiplicative { ( "+" | "-" ) multiplicative } ;
+multiplicative = unary { ( "*" | "/" ) unary } ;
+unary          = ( "-" | "!" ) unary | primary ;
+primary        = integer | float | "true" | "false" | identifier
+               | identifier "(" [ arguments ] ")" | "(" expression ")" ;
+arguments      = expression { "," expression } ;
+\end{codebox}
+
+\subsection{Scoping rules}
+\begin{itemize}
+  \item A declaration is visible from its point of declaration to the end of its lexical scope.
+  \item Lookup starts in the innermost scope and proceeds outwards. A name may not be declared twice in the \emph{same} scope, but an inner scope may shadow an outer name.
+  \item Functions share the global namespace with global variables. Overloading is not supported.
+  \item Parameters live in the outermost scope of the function body, so a local variable cannot reuse a parameter name. Every nested block opens a new scope.
+  \item A function may be called only after its prototype or definition has been seen. Recursion works inside a definition.
+\end{itemize}
+
+% =====================================================================
+\section{System Architecture}\label{sec:arch}
+
+\subsection{Pipeline overview}
+The compiler is a classic pipeline in which every stage consumes the artefact of the previous one. The five stages live in a single C++ executable, \code{build/minic}, and each stage's artefact can be printed with a dedicated flag.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  stage/.style={rounded corners=5pt,fill=white,draw=#1,line width=1.1pt,minimum width=2.75cm,minimum height=1.55cm,align=center,font=\sffamily\small\bfseries,inner sep=3pt},
+  stage/.default=azure,
+  pill/.style={rounded corners=8pt,fill=#1!12,draw=none,minimum height=0.55cm,inner xsep=6pt,font=\sffamily\scriptsize\bfseries,text=#1!70!black},
+  flag/.style={font=\ttfamily\scriptsize,text=slate},
+  arr/.style={-{Stealth[length=6pt]},line width=1.1pt,color=ink}
+]
+  \node[stage=azure] (lex) at (0,0) {Lexer\\[-1pt]{\mdseries\scriptsize\color{slate}Flex}};
+  \node[stage=azure] (par) at (3.2,0) {Parser\\[-1pt]{\mdseries\scriptsize\color{slate}Bison, LALR(1)}};
+  \node[stage=tealc] (sem) at (6.4,0) {Semantic\\[-1pt]{\mdseries\scriptsize\color{slate}analysis + symbols}};
+  \node[stage=amber] (ir) at (9.6,0) {IR generator\\[-1pt]{\mdseries\scriptsize\color{slate}TAC + optimizer}};
+  \node[stage=violet] (tgt) at (12.8,0) {Target\\[-1pt]{\mdseries\scriptsize\color{slate}pseudo-assembly}};
+  \foreach \a/\b in {lex/par,par/sem,sem/ir,ir/tgt} \draw[arr] (\a) -- (\b);
+  \node[pill=azure] at (0,-1.45) {tokens};
+  \node[pill=azure] at (3.2,-1.45) {AST (JSON, DOT)};
+  \node[pill=tealc] at (6.4,-1.45) {diagnostics, symbols};
+  \node[pill=amber] at (9.6,-1.45) {three-address code};
+  \node[pill=violet] at (12.8,-1.45) {assembly};
+  \node[flag] at (0,-2.0) {--tokens};
+  \node[flag] at (3.2,-2.0) {--ast  --ast-dot};
+  \node[flag] at (6.4,-2.0) {--symbols};
+  \node[flag] at (9.6,-2.0) {--ir};
+  \node[flag] at (12.8,-2.0) {--asm};
+  \node[font=\sffamily\scriptsize\bfseries,text=ink,fill=mist,rounded corners=3pt,inner sep=3pt] at (0,1.55) {source \code{.mc}};
+  \draw[arr] (0,1.27) -- (lex.north);
+  \begin{scope}[on background layer]
+    \node[fit=(lex)(par),inner sep=9pt,rounded corners=7pt,fill=azure!5,draw=none] {};
+    \node[fit=(sem)(ir)(tgt),inner sep=9pt,rounded corners=7pt,fill=paper,draw=none] {};
+  \end{scope}
+  \node[font=\sffamily\scriptsize\bfseries,text=azure] at (1.6,1.35) {FRONT END};
+  \node[font=\sffamily\scriptsize\bfseries,text=slate] at (9.6,1.35) {ANALYSIS AND BACK END};
+\end{tikzpicture}
+\caption{The Mini-C pipeline. Each stage has a CLI flag that prints its artefact.}\label{fig:pipeline}
+\end{figure}
+
+\subsection{Source layout}
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\textwidth}{@{}>{\ttfamily\footnotesize}L{5.1cm}Y@{}}
+\toprule
+\tablehead \hdr{Path} & \hdr{Responsibility}\\
+\midrule
+compiler/src/lexer.l & Flex rules, token records, source positions, lexical errors.\\
+compiler/src/parser.y & Bison grammar, precedence, AST construction, syntax errors.\\
+compiler/src/ast.cpp & AST node classes (declared in \code{include/minic/ast.hpp}), JSON serialisation, Graphviz DOT export.\\
+compiler/src/semantic.cpp & Scoped semantic analysis and symbol-table construction.\\
+compiler/src/ir.cpp & Three-address-code generation, type conversion, optimizations.\\
+compiler/src/codegen.cpp & Translation of three-address code to pseudo-assembly.\\
+compiler/src/main.cpp & CLI driver; selects the stage to print and the exit status.\\
+backend/server.py & Local HTTP adapter around the CLI (\code{POST /api/compile}).\\
+frontend/ & Static web interface: editor, stage tabs, downloads.\\
+tests/, examples/ & Acceptance suites, fixtures and sample programs.\\
+docs/ & Language, architecture, API and demo notes.\\
+\bottomrule
+\end{tabularx}
+\caption{Repository layout.}
+\end{table}
+
+\subsection{Command-line contract}
+The driver accepts one source file and at most one stage flag. Without a flag it parses the program, runs the semantic analyzer and prints the AST as JSON.
+
+\begin{shellbox}[title={Command line}]
+./build/minic examples/hello.mc          # AST as JSON
+./build/minic --tokens   program.mc      # token stream with line:column
+./build/minic --ast      program.mc      # AST as JSON
+./build/minic --ast-dot  program.mc      # AST as Graphviz DOT
+./build/minic --symbols  program.mc      # symbol table (TSV)
+./build/minic --ir       program.mc      # three-address code
+./build/minic --asm      program.mc      # pseudo-assembly
+\end{shellbox}
+
+The exit status is $0$ on success, $1$ when the program has a lexical, syntax or semantic error (diagnostics go to \code{stderr}), and $2$ for a usage error or an unreadable file. The stages are \emph{gated}: \code{--tokens}, \code{--ast} and \code{--ast-dot} need only a successful parse, so they still work on a program that has semantic errors, whereas \code{--symbols}, \code{--ir} and \code{--asm} run only after semantic analysis has found no errors. This is what allows the web interface to show the AST of a program and its diagnostics side by side.
+
+\begin{designnote}{Design decision: one engine, many front ends}
+Language behaviour exists in exactly one place, the C++ engine. The Python adapter spawns \code{build/minic} for each stage and forwards its output; the browser renders what it receives. There is no second parser or type checker that could drift from the real one, and the interface can never show progress that the compiler did not actually make.
+\end{designnote}
+% =====================================================================
+\section{Lexical Analysis}\label{sec:lexer}
+
+The lexer is generated by Flex from \code{compiler/src/lexer.l}. It is called by the parser one token at a time, and it additionally appends every token it recognises to a global list, which is what the \code{--tokens} flag prints.
+
+\subsection{Token catalogue}
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\textwidth}{@{}>{\bfseries}L{2.8cm}L{5.7cm}Y@{}}
+\toprule
+\tablehead \hdr{Class} & \hdr{Token kinds} & \hdr{Remarks}\\
+\midrule
+Keywords & \code{INT FLOAT BOOL IF ELSE WHILE RETURN} & Matched before identifiers, so they never become \code{IDENT}.\\
+Literals & \code{NUMBER}, \code{BOOL_LITERAL} & \code{NUMBER} is the printed kind of both integer and float literals; the parser distinguishes them internally.\\
+Identifier & \code{IDENT} & Value kept as the lexeme.\\
+Arithmetic & \code{PLUS MINUS STAR SLASH} & The brief calls the last two \code{MUL} and \code{DIV}.\\
+Assignment & \code{ASSIGN} & \code{=}\\
+Comparison & \code{EQ NE LT LE GT GE} & \code{== != < <= > >=}\\
+Logical & \code{AND OR NOT} & \code{&& || !}\\
+Punctuation & \code{SEMI COMMA LPAREN RPAREN LBRACE RBRACE} & \code{; , ( ) { }}\\
+\bottomrule
+\end{tabularx}
+\caption{Token kinds produced by the lexer.}
+\end{table}
+
+\subsection{Rules}
+The specification uses two regular definitions, \code{DIG} for decimal digits and \code{ID} for identifiers. Flex's two conflict-resolution rules do the rest: the \emph{longest match} wins, so \code{<=} is one token and not two, and on equal length the \emph{earlier rule} wins, so the keyword rules placed above the identifier rule keep \code{while} from being read as an identifier.
+
+\begin{codebox}[title={compiler/src/lexer.l (excerpt)}]{plain}
+DIG [0-9]
+ID  [A-Za-z_][A-Za-z0-9_]*
+%%
+[ \t\r]+                  ;                         /* skip blanks   */
+\n                        { line_num++; column_num = 1; }
+"//"[^\n]*                ;                         /* line comment  */
+"if"                      TOK(IF,"IF")
+"while"                   TOK(WHILE,"WHILE")
+"true"|"false"            { ...; TOK(BOOL_LITERAL,"BOOL_LITERAL") }
+{DIG}+\.{DIG}*|\.{DIG}+   { ...; TOK(FLOAT_LITERAL,"NUMBER") }
+{DIG}+                    { ...; TOK(INT_LITERAL,"NUMBER") }
+{ID}                      { ...; TOK(IDENT,"IDENT") }
+"=="  "!="  "&&"  "||"  "<="  ">="  ...             /* two-character operators */
+.                         { report "lexical error"; return INVALID; }
+\end{codebox}
+
+\subsection{Source positions}
+Good diagnostics need positions. A \code{YY_USER_ACTION} hook runs before every rule: it records the line and column of the current lexeme and then advances the column counter by the lexeme length; newlines reset the column. The \code{TOK} macro stores a record \code{{kind, lexeme, line, column}} for each token and passes the same position to the parser, which copies it into the AST nodes it builds. Real output for the first two lines of the sample program:
+
+\begin{codebox}[title={./build/minic --tokens spec.mc (first 17 tokens)}]{plain}
+INT     int     1:1
+IDENT   sum     1:5
+LPAREN  (       1:8
+INT     int     1:9
+IDENT   a       1:13
+COMMA   ,       1:14
+INT     int     1:16
+IDENT   b       1:20
+RPAREN  )       1:21
+LBRACE  {       1:23
+INT     int     2:5
+IDENT   s       2:9
+SEMI    ;       2:10
+IDENT   s       3:5
+ASSIGN  =       3:7
+IDENT   a       3:9
+PLUS    +       3:11
+\end{codebox}
+
+\subsection{Lexical errors}
+Any character that no rule matches falls into the final catch-all rule. It prints a located message to \code{stderr} and returns a special \code{INVALID} token; in token mode the run stops immediately, and in compile mode the parser then rejects the program. 
+
+\begin{shellbox}[title={Lexical error}]
+lexical error at 2:15: unexpected '@'
+syntax error at 2:13: syntax error
+\end{shellbox}
+
+\begin{callout}{Scope of lexical errors}
+The brief lists three kinds of lexical error: an invalid identifier, an illegal character and an unterminated string. Mini-C has no string literals, so the third cannot occur. A malformed identifier such as \code{1abc} is lexically legitimate as a number followed by an identifier; it is caught one stage later as a syntax error, located at the identifier (\code{syntax error at 1:18} in the program \code{int main() { int 1abc; return 0; }}).
+\end{callout}
+
+% =====================================================================
+\section{Syntax Analysis}\label{sec:parser}
+
+The parser is a Bison LALR(1) grammar in \code{compiler/src/parser.y}. Besides recognising the language it \emph{builds the AST}: each production's semantic action allocates the corresponding node and stores the source position taken from Bison's \code{@n} location values.
+
+\subsection{What the grammar covers}
+\begin{itemize}
+  \item \textbf{Top level.} A program is a sequence of global variable declarations, function definitions and function prototypes.
+  \item \textbf{Functions.} \code{type IDENT ( params ) body}, where the body is either a block (a definition) or a single \code{;} (a prototype). Parameters are \code{type IDENT} separated by commas.
+  \item \textbf{Statements.} Declarations with optional initialiser, blocks, assignment, \code{if}, \code{if}\,\code{else}, \code{while}, \code{return} with or without a value, and expression statements (calls).
+  \item \textbf{Expressions.} A single \code{expr} nonterminal with binary and unary alternatives, parenthesised expressions, literals, identifiers and calls.
+\end{itemize}
+The rules for the control statements are exactly the ones in the brief, for example \code{stmt} $\to$ \code{IF ( expr ) stmt ELSE stmt} and \code{stmt} $\to$ \code{WHILE ( expr ) stmt}.
+
+\subsection{Precedence and associativity}
+Rather than encode the seven precedence levels as seven nonterminals, the grammar writes one ambiguous \code{expr} rule per operator and lets Bison resolve every conflict with precedence declarations. Declarations are ordered from lowest to highest precedence.
+
+\begin{codebox}[title={compiler/src/parser.y (declarations)}]{plain}
+%left  OR
+%left  AND
+%left  EQ NE
+%left  LT LE GT GE
+%left  PLUS MINUS
+%left  STAR SLASH
+%right UMINUS UNOT
+%nonassoc IF_WITHOUT_ELSE
+%nonassoc ELSE
+\end{codebox}
+
+This yields the same language as the layered EBNF of Section~\ref{sec:lang} with a smaller grammar, and \code{a + b * c} correctly parses as \code{a + (b * c)}. Running Bison with its report option (\code{bison -v}) shows \textbf{no shift/reduce or reduce/reduce conflicts}.
+
+\subsection{The dangling else}
+The two \texttt{\%nonassoc} lines at the end resolve the classic ambiguity. The shorter rule \code{IF ( expr ) stmt} is tagged with the pseudo-token \code{IF_WITHOUT_ELSE}, which has lower precedence than \code{ELSE}, so when the parser sees \code{else} it prefers to shift and attaches the \code{else} to the \emph{nearest} \code{if}. The IR of \code{if (x > 0) if (x > 1) x = 2; else x = 3;} confirms it: the assignment \code{x = 3} is guarded by the inner test only.
+
+\begin{codebox}[title={IR of a nested if (else binds to the inner if)}]{tac}
+<<main:>>
+x = 1
+t1 = x > 0
+if t1 goto L1
+goto L2
+<<L1:>>
+t2 = x > 1
+if t2 goto L3
+x = 3
+goto L4
+<<L3:>>
+x = 2
+<<L4:>>
+<<L2:>>
+return x
+\end{codebox}
+
+\subsection{Syntax errors}
+When the parser cannot continue, \code{yyerror} prints the position of the token that triggered the error, which the lexer records in \code{parse_line} and \code{parse_column} as each token is returned. There is no error recovery: the first syntax error stops the compilation, which keeps diagnostics unambiguous at the cost of reporting only one problem per run.
+
+\begin{shellbox}[title={Syntax error}]
+syntax error at 2:13: syntax error
+\end{shellbox}
+
+\begin{designnote}{Design decision: a top-level \texttt{return} is syntactically legal}
+The brief requires the analyzer to detect ``\code{return} outside a function''. If the grammar refused such a statement outright, that error could only ever appear as a generic syntax error. The parser therefore accepts \code{return} at the top level and builds a \code{Return} node, so that the semantic analyzer can report the precise diagnostic. Other statements, such as an assignment at global level, are still syntax errors.
+\end{designnote}
+
+% =====================================================================
+\section{Abstract Syntax Tree}\label{sec:ast}
+
+\subsection{Node hierarchy}
+Every syntactic construct has its own C++ class. All classes derive from \code{Node}, which stores the source \code{line} and \code{column} and declares a virtual \code{json()} method. Statements and expressions form two sub-hierarchies, and ownership is handled with \code{std::shared_ptr}.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  chip/.style={rounded corners=3pt,draw=#1,fill=white,line width=0.8pt,minimum width=1.5cm,minimum height=0.6cm,font=\sffamily\scriptsize\bfseries,text=#1!70!black,inner sep=2pt},
+  card/.style={rounded corners=5pt,draw=#1,fill=#1!7,line width=1pt,anchor=south west},
+  ctitle/.style={font=\sffamily\scriptsize\bfseries,anchor=north west,text=#1!75!black},
+  inh/.style={-{Triangle[open,length=5pt,width=5pt]},line width=0.8pt,color=slate}
+]
+  \node[card=azure,minimum width=5.1cm,minimum height=2.25cm] (ec) at (0,-0.4) {};
+  \node[ctitle=azure] at (0.2,1.65) {Expr};
+  \node[chip=azure] at (1.3,0.9) {Literal};  \node[chip=azure,minimum width=2.1cm] at (3.55,0.9) {Identifier};
+  \node[chip=azure] at (1.3,0.1) {Call};     \node[chip=azure,minimum width=2.1cm] at (3.55,0.1) {Binary};
+  \node[card=tealc,minimum width=7.1cm,minimum height=2.25cm] (sc) at (5.5,-0.4) {};
+  \node[ctitle=tealc] at (5.7,1.65) {Stmt};
+  \node[chip=tealc] at (6.5,0.9) {VarDecl}; \node[chip=tealc] at (8.15,0.9) {Assign};
+  \node[chip=tealc] at (9.8,0.9) {Return};  \node[chip=tealc] at (11.45,0.9) {ExprStmt};
+  \node[chip=tealc] at (6.5,0.1) {If};      \node[chip=tealc] at (8.15,0.1) {While};
+  \node[chip=tealc] at (9.8,0.1) {Block};
+  \node[card=violet,minimum width=2.9cm,minimum height=2.25cm] (tc) at (13.0,-0.4) {};
+  \node[ctitle=violet] at (13.2,1.65) {Top level};
+  \node[chip=violet] at (14.45,0.9) {Function}; \node[chip=violet] at (14.45,0.1) {Program};
+  \node[rounded corners=3pt,draw=ink,fill=ink,text=white,font=\sffamily\scriptsize\bfseries,inner xsep=8pt,inner ysep=4pt] (node) at (8.0,3.3) {Node\ {\mdseries\ttfamily line, column, json()}};
+  \foreach \n in {ec,sc,tc} \draw[inh] (\n.north) -- ++(0,0.4) -| (node.south);
+\end{tikzpicture}
+\caption{Class hierarchy of the AST. Blue: expressions. Green: statements. Violet: top-level nodes.}\label{fig:classes}
+\end{figure}
+
+Table~\ref{tab:nodes} maps the node names suggested in the brief to the classes of the implementation.
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\textwidth}{@{}L{3.5cm}L{3.2cm}Y@{}}
+\toprule
+\tablehead \hdr{Brief} & \hdr{Class} & \hdr{Children and fields}\\
+\midrule
+ProgramNode & \code{Program} & Ordered list of top-level declarations and functions.\\
+FunctionNode & \code{Function} & Return type, name, parameter list, body block (\code{null} for a prototype).\\
+VarDeclNode & \code{VarDecl} & Type, name, optional initialiser expression.\\
+IfNode & \code{If} & Condition, then-branch, optional else-branch.\\
+WhileNode & \code{While} & Condition, body.\\
+AssignNode & \code{Assign} & Target name, value expression.\\
+ReturnNode & \code{Return} & Optional value expression.\\
+BinaryOpNode & \code{Binary} & Operator text, left and right operands.\\
+CallNode & \code{Call} & Function name, argument list.\\
+IdentifierNode & \code{Identifier} & Name.\\
+LiteralNode & \code{Literal} & Literal text (type derived from its form).\\
+\emph{(not in brief)} & \code{Block}, \code{ExprStmt} \extra & Statement list; expression used as a statement.\\
+\bottomrule
+\end{tabularx}
+\caption{Mapping between the node names in the brief and the implemented classes.}\label{tab:nodes}
+\end{table}
+
+\begin{designnote}{Design decision: unary operators reuse \texttt{Binary}}
+Instead of adding a \code{UnaryOp} class, unary minus and logical not are encoded as \code{Binary} nodes with the sentinel operators \code{unary-} and \code{unary!}: \code{-x} becomes the node \code{0 - x} and \code{!x} the node \code{true ! x}, with a dummy left operand. This keeps the class count and the visitor code small. The price is that the left operand of a unary node must be ignored by every pass, which is easy to forget when extending the compiler.
+\end{designnote}
+
+\subsection{Serialisation}
+\code{--ast} prints the tree as JSON with a \code{kind} field per node; a function prototype appears as a \code{Function} whose \code{body} is \code{null}. \code{--ast-dot} prints a Graphviz \code{digraph} in which each edge is numbered with the child's index. Figure~\ref{fig:ast} shows the tree of the running example, redrawn with TikZ from that output.
+
+\begin{figure}[H]
+\centering
+\begin{forest}
+  for tree={font=\sffamily\footnotesize,align=center,rounded corners=3pt,draw=mist,line width=0.8pt,
+            inner xsep=5pt,inner ysep=3.5pt,l sep=13pt,s sep=5pt,edge={color=slate,line width=0.6pt},
+            parent anchor=south,child anchor=north},
+  decl/.style={fill=violet!10,draw=violet,text=violet!70!black},
+  stm/.style={fill=tealc!10,draw=tealc,text=tealc!60!black},
+  exp/.style={fill=amber!14,draw=amber,text=amber!55!black},
+  leaf/.style={fill=white,draw=slate!60,text=ink}
+  [Program,decl
+    [Function\\int sum,decl
+      [Block,stm
+        [VarDecl\\int s,stm]
+        [Assign\\s,stm [Binary\\+,exp [Id\\a,leaf][Id\\b,leaf]]]
+        [Return,stm [Id\\s,leaf]]
+      ]
+    ]
+    [Function\\int main,decl
+      [Block,stm
+        [VarDecl\\int r,stm]
+        [Assign\\r,stm [Call\\sum,exp [Lit\\3,leaf][Lit\\4,leaf]]]
+        [If,stm
+          [Binary\\>,exp [Id\\r,leaf][Lit\\5,leaf]]
+          [Block,stm [Assign\\r,stm [Binary\\*,exp [Id\\r,leaf][Lit\\2,leaf]]]]
+        ]
+        [Return,stm [Id\\r,leaf]]
+      ]
+    ]
+  ]
+\end{forest}
+\caption{AST of the running example. Violet: declarations. Green: statements. Amber: expressions. White: leaves (\code{Id} = \code{Identifier}, \code{Lit} = \code{Literal}).}\label{fig:ast}
+\end{figure}
+
+% =====================================================================
+\section{Symbol Table and Semantic Analysis}\label{sec:semantic}
+
+\subsection{The symbol record}
+Each declared name is described by a \code{Symbol} record. Table~\ref{tab:symbol} lists its fields against those required by the brief.
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\textwidth}{@{}L{2.5cm}L{2.5cm}Y@{}}
+\toprule
+\tablehead \hdr{Field} & \hdr{Required} & \hdr{Meaning in the implementation}\\
+\midrule
+\code{name} & yes & The identifier.\\
+\code{kind} & yes & \code{variable}, \code{parameter} or \code{function}.\\
+\code{type} & yes & Declared type; for a function, its \emph{return} type (this doubles as the ``return type'' field).\\
+\code{scope} & yes & \code{global}, a function name, or a nested path such as \code{main/block0}.\\
+\code{offset} & yes & A sequential slot index assigned to variables and parameters in declaration order; $-1$ for functions.\\
+\code{parameters} & yes & The list of parameter types of a function.\\
+\bottomrule
+\end{tabularx}
+\caption{Fields of a symbol-table entry.}\label{tab:symbol}
+\end{table}
+
+\subsection{Scope handling}
+During analysis the checker keeps a \emph{stack of scopes}: a vector of sets of declared names, and a parallel vector of maps from names to types. Entering a block pushes a scope, leaving it pops one. A declaration is inserted into the innermost scope only, so the duplicate-declaration test (\code{innermost.count(name)}) is local, whereas a name lookup walks from the innermost scope outwards and stops at the first hit, which is what makes shadowing work. For a function, a copy of the global scope is extended with one new scope that holds the parameters, and the statements of the body are checked in it.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  layer/.style={rounded corners=4pt,draw=#1,fill=#1!8,line width=1pt,minimum height=1.05cm,text width=10.2cm,align=left,inner xsep=10pt,font=\sffamily\small},
+  tag/.style={font=\sffamily\scriptsize\bfseries,text=#1!70!black}
+]
+  \node[layer=amber,anchor=west] (b) at (0,2.2) {\textbf{block scope}\hfill{\ttfamily\small x : int,\ y : float}};
+  \node[layer=tealc,anchor=west] (f) at (0,1.0) {\textbf{function scope (parameters and body)}\hfill{\ttfamily\small x : int}};
+  \node[layer=azure,anchor=west] (g) at (0,-0.2) {\textbf{global scope}\hfill{\ttfamily\small g : int,\ scale : float,\ main : int}};
+  \node[tag=amber,anchor=west] at (10.9,2.2) {innermost};
+  \node[tag=azure,anchor=west] at (10.9,-0.2) {outermost};
+  \draw[-{Stealth[length=6pt]},line width=1.1pt,ink] (-0.55,-0.2) -- (-0.55,2.2);
+  \node[rotate=90,font=\sffamily\scriptsize\bfseries,text=ink] at (-0.85,1.0) {name lookup};
+  \node[font=\sffamily\scriptsize,text=slate,anchor=west,text width=11.5cm] at (0,-1.25)
+    {Inside the block, \code{x} resolves to the block's own \code{x} (shadowing) and \code{g} is found only after the search reaches the global scope.};
+\end{tikzpicture}
+\caption{The scope stack while checking the inner block of the program below.}\label{fig:scopes}
+\end{figure}
+
+The symbol table that the CLI prints is built by a separate traversal that records the scope path of every declaration. For the program that produced Figure~\ref{fig:scopes} it is:
+
+\begin{codebox}[title={scope example: program}]{minic}
+int g = 10;
+
+float scale(float k) {
+    return k * 2;
+}
+
+int main() {
+    int x = 1;
+    {
+        int x = 2;
+        float y = x;
+    }
+    while (x < g) {
+        x = x + 1;
+    }
+    return x;
+}
+\end{codebox}
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{@{}llllrl@{}}
+\toprule
+\tablehead \hdr{name} & \hdr{type} & \hdr{kind} & \hdr{scope} & \hdr{offset} & \hdr{parameters}\\
+\midrule
+\code{g} & \code{int} & variable & \code{global} & \code{0} & -- \\
+\code{scale} & \code{float} & function & \code{global} & \code{-1} & \code{float} \\
+\code{k} & \code{float} & parameter & \code{scale} & \code{1} & -- \\
+\code{main} & \code{int} & function & \code{global} & \code{-1} & -- \\
+\code{x} & \code{int} & variable & \code{main} & \code{2} & -- \\
+\code{x} & \code{int} & variable & \code{main/block0} & \code{3} & -- \\
+\code{y} & \code{float} & variable & \code{main/block0} & \code{4} & -- \\
+\bottomrule
+\end{tabular}
+\caption{Output of \code{--symbols} for the scope example. The inner \code{x} lives in \code{main/block0}.}
+\end{table}
+
+\subsection{Declaration order and function signatures}
+Top-level items are processed in source order and a function's signature is registered when it is first seen, whether as a prototype or as a definition. This is why a call to a function that is defined \emph{later} is an error unless a prototype precedes the call, exactly as in C. A repeated prototype must have the same return type and parameter types; a different signature is a \code{conflicting declaration}, and a second body is a \code{duplicate definition}.
+
+\subsection{What is not checked}
+Two classic checks are intentionally left out and are listed again in Section~\ref{sec:limits}: \emph{definite assignment} (a variable that is declared but never given a value may still be read) and \emph{all-paths-return} analysis (a non-void function whose last path falls off the end is not rejected). The analyzer does verify the presence and type of every \code{return} that exists.
+
+\subsection{Error cascades}
+The analyzer collects \emph{all} semantic errors in one run rather than stopping at the first. An expression whose type cannot be determined yields an empty type, which suppresses follow-on type errors for that sub-expression; some secondary errors can still appear, for example an undefined function in a \code{return} also triggers a return-type mismatch.
+% =====================================================================
+\section{Intermediate Representation}\label{sec:ir}
+
+The IR generator walks the AST and emits \emph{three-address code} (TAC): a linear list of simple instructions, each with at most one operator and three operands. Control flow is expressed with labels and jumps, so the IR is already close to a machine and easy to translate.
+
+\subsection{Instruction forms}
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\textwidth}{@{}>{\ttfamily\footnotesize}L{4.6cm}Y@{}}
+\toprule
+\tablehead \hdr{Form} & \hdr{Meaning}\\
+\midrule
+x = y & Copy a variable, temporary or literal.\\
+t = a op b & Binary operation; \code{op} is one of \code{+ - * / == != < <= > >=}.\\
+t = ! a & Logical negation.\\
+t = int\_to\_float a & Implicit widening of an \code{int} value.\\
+param v & Pass the next argument of a pending call, in source order.\\
+t = call f, n & Call \code{f} with the \code{n} preceding \code{param} values; result in \code{t}.\\
+if c goto L & Jump to \code{L} when \code{c} is true; otherwise fall through.\\
+goto L & Unconditional jump.\\
+L: & Label. A function's entry is a label bearing its name, such as \code{sum:}.\\
+return v \ \ |\ \ return & Return from the current function, with or without a value.\\
+\bottomrule
+\end{tabularx}
+\caption{The three-address instruction set. Temporaries are named \texttt{t1}, \texttt{t2}, \dots{} and labels \texttt{L1}, \texttt{L2}, \dots{}; both counters run across the whole program and are never reused.}
+\end{table}
+Initialisers of global variables are emitted first, before the first function label.
+
+\subsection{Translation of control flow}
+Conditions are evaluated into a temporary and tested with \code{if c goto}. Figure~\ref{fig:flow} shows the \emph{shape} of the code emitted for \code{if}/\code{else} and for \code{while}; the true branch is reached by the conditional jump, and the fall-through path leads to the \code{else} code or out of the loop.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  blk/.style={rounded corners=3pt,draw=#1,fill=#1!8,line width=0.9pt,minimum width=3.6cm,minimum height=0.78cm,align=center,font=\ttfamily\scriptsize,text=ink},
+  blk/.default=azure,
+  jmp/.style={-{Stealth[length=5pt]},line width=0.9pt,color=#1},
+  jmp/.default=amber,
+  head/.style={font=\sffamily\bfseries\small,text=ink}
+]
+  % if / else
+  \node[head] at (2.0,3.7) {\texttt{if (c) A else B}};
+  \node[blk=azure]  (i1) at (2.0,2.75) {t = c\\if t goto L1};
+  \node[blk=slate]  (i2) at (2.0,1.55) {B  (else code)\\goto L2};
+  \node[blk=tealc]  (i3) at (2.0,0.35) {L1:\ \ A  (then code)};
+  \node[blk=azure]  (i4) at (2.0,-0.65) {L2:\ \ \dots};
+  \draw[jmp=ink] (i1) -- (i2); \draw[jmp=ink] (i2) -- (i3); \draw[jmp=ink] (i3) -- (i4);
+  \draw[jmp=amber] (i1.east) -- ++(0.55,0) |- node[pos=0.25,right,font=\sffamily\tiny,text=amber!70!black]{true} (i3.east);
+  \draw[jmp=amber] (i2.west) -- ++(-0.5,0) |- node[pos=0.25,left,font=\sffamily\tiny,text=amber!70!black]{goto} (i4.west);
+  % while
+  \node[head] at (9.5,3.7) {\texttt{while (c) S}};
+  \node[blk=violet] (w1) at (9.5,2.75) {L1:\ \ t = c\\if t goto L2};
+  \node[blk=slate]  (w2) at (9.5,1.55) {goto L3};
+  \node[blk=tealc]  (w3) at (9.5,0.35) {L2:\ \ S  (body)\\goto L1};
+  \node[blk=azure]  (w4) at (9.5,-0.65) {L3:\ \ \dots};
+  \draw[jmp=ink] (w1) -- (w2); \draw[jmp=ink] (w2) -- (w3); \draw[jmp=ink] (w3) -- (w4);
+  \draw[jmp=amber] (w1.east) -- ++(0.55,0) |- node[pos=0.25,right,font=\sffamily\tiny,text=amber!70!black]{true} (w3.east);
+  \draw[jmp=amber] (w3.west) -- ++(-0.5,0) |- node[pos=0.25,left,font=\sffamily\tiny,text=amber!70!black]{back edge} (w1.west);
+  \draw[jmp=amber] (w2.east) -- ++(1.15,0) |- (w4.east);
+\end{tikzpicture}
+\caption{Shape of the code emitted for \texttt{if}/\texttt{else} (left) and \texttt{while} (right). Amber arrows are jumps; dark arrows are fall-through.}\label{fig:flow}
+\end{figure}
+
+The two schemes, with the code the compiler actually produced for a small \code{max} function and a summation loop, are:
+
+\noindent\begin{minipage}[t]{0.485\textwidth}
+\begin{codebox}[unbreakable,title={max: source}]{minic}
+int max(int a, int b) {
+    int m;
+    if (a > b) {
+        m = a;
+    } else {
+        m = b;
+    }
+    return m;
+}
+\end{codebox}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.485\textwidth}
+\begin{codebox}[unbreakable,title={max: three-address code}]{tac}
+<<max:>>
+t1 = a > b
+if t1 goto L1
+m = b
+goto L2
+<<L1:>>
+m = a
+<<L2:>>
+return m
+\end{codebox}
+\end{minipage}
+
+\noindent\begin{minipage}[t]{0.485\textwidth}
+\begin{codebox}[unbreakable,title={sum loop: source}]{minic}
+int main() {
+    int i = 0;
+    int s = 0;
+    while (i < 10) {
+        s = s + i;
+        i = i + 1;
+    }
+    return s;
+}
+\end{codebox}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.485\textwidth}
+\begin{codebox}[unbreakable,title={sum loop: three-address code}]{tac}
+<<main:>>
+i = 0
+s = 0
+<<L1:>>
+t1 = i < 10
+if t1 goto L2
+goto L3
+<<L2:>>
+t2 = s + i
+s = t2
+t3 = i + 1
+i = t3
+goto L1
+<<L3:>>
+return s
+\end{codebox}
+\end{minipage}
+
+For \code{if}/\code{else} the \code{else} code is placed \emph{before} the \code{goto} that skips the \code{then} code, so that a single conditional jump suffices.
+
+\subsection{Calls and conversions}
+A call evaluates its arguments left to right, emits one \code{param} per argument and then the \code{call} instruction with the argument count; the result is always assigned to a fresh temporary, even when the call is used as a statement. Whenever a value of type \code{int} flows into a \code{float} context (an initialiser, assignment, argument, return value or the other operand of a mixed operation) the generator inserts an \code{int_to_float} instruction. The type of every sub-expression is recomputed by the generator, which keeps its own typing environment.
+
+\noindent\begin{minipage}[t]{0.485\textwidth}
+\begin{codebox}[unbreakable,title={conversion: source}]{minic}
+float main() {
+    int n = 2;
+    float f = n;
+    f = n + 0.5;
+    return f;
+}
+\end{codebox}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.485\textwidth}
+\begin{codebox}[unbreakable,title={conversion: three-address code}]{tac}
+<<main:>>
+n = 2
+t1 = int_to_float n
+f = t1
+t3 = int_to_float n
+t2 = t3 + 0.5
+f = t2
+return f
+\end{codebox}
+\end{minipage}
+
+\subsection{Short-circuit evaluation}
+The right operand of \code{&&} and \code{||} must not be evaluated when the left operand already decides the result. The generator therefore compiles them as branches rather than as arithmetic instructions: for \code{a && b} the right operand's code sits behind a label that is reached only when \code{a} is true; for \code{a || b} the right operand is evaluated only on the fall-through path. In both cases the result is written to one temporary on each path.
+
+\noindent\begin{minipage}[t]{0.485\textwidth}
+\begin{codebox}[unbreakable,title={short-circuit: source}]{minic}
+bool ready() { return false; }
+bool mark() { return true; }
+
+bool main() {
+    return ready() && mark();
+}
+\end{codebox}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.485\textwidth}
+\begin{codebox}[unbreakable,title={short-circuit: three-address code}]{tac}
+<<ready:>>
+return false
+<<mark:>>
+return true
+<<main:>>
+t2 = call ready, 0
+if t2 goto L1
+t1 = false
+goto L2
+<<L1:>>
+t3 = call mark, 0
+t1 = t3
+<<L2:>>
+return t1
+\end{codebox}
+\end{minipage}
+
+The call to \code{mark} (\code{t3 = call mark, 0}) lies behind \code{L1}, so it is skipped whenever \code{ready()} returns \code{false}. The test suite verifies this ordering automatically (Section~\ref{sec:tests}).
+
+% =====================================================================
+\section{Optimizations}\label{sec:opt}
+
+Three simple optimizations are applied while the IR is generated. They need no separate pass because each is a small decision made at the moment an AST node is translated.
+
+\subsection{Constant folding}
+When both operands of an arithmetic, comparison or logical operator are compile-time constants, the generator evaluates the operation itself and emits the result instead of an instruction. The test works recursively, so a whole constant expression collapses into one value. Division by a constant zero is never folded, so the run-time behaviour is left to the target.
+
+\noindent\begin{minipage}[t]{0.485\textwidth}
+\begin{codebox}[unbreakable,title={source}]{minic}
+int main() {
+    int x = 2 + 3 * 4;
+    return x;
+}
+\end{codebox}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.485\textwidth}
+\begin{codebox}[unbreakable,title={three-address code}]{tac}
+<<main:>>
+x = 14
+return x
+\end{codebox}
+\end{minipage}
+
+The multiplication was evaluated first, in accordance with the precedence rules, and then the addition; no temporary is created.
+
+\subsection{Algebraic simplification}
+Identities that do not change the value are removed: \code{x + 0}, \code{0 + x}, \code{x - 0}, \code{x * 1}, \code{1 * x} and \code{x / 1} all reduce to \code{x}, and the short-circuit operators with a constant operand reduce to the other operand or to a constant. The simplification is careful about side effects: if the discarded part contains a function call, the call is still evaluated.
+
+\noindent\begin{minipage}[t]{0.485\textwidth}
+\begin{codebox}[unbreakable,title={source}]{minic}
+int side() {
+    return 2;
+}
+
+int main() {
+    int x = 4;
+    int y = x + 0;
+    int z = side() + 0;
+    return y * 1 + z;
+}
+\end{codebox}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.485\textwidth}
+\begin{codebox}[unbreakable,title={three-address code}]{tac}
+<<side:>>
+return 2
+<<main:>>
+x = 4
+y = x
+t1 = call side, 0
+z = t1
+t2 = y + z
+return t2
+\end{codebox}
+\end{minipage}
+
+\code{x + 0} became a plain copy, while \code{side() + 0} kept the call to \code{side}.
+
+\subsection{Constant control-flow reduction}
+A constant condition makes one branch unreachable. For \code{if (true)} only the \code{then} branch is emitted, for \code{if (false)} only the \code{else} branch; \code{while (false)} disappears entirely and \code{while (true)} becomes an unconditional loop without a test.
+
+\noindent\begin{minipage}[t]{0.485\textwidth}
+\begin{codebox}[unbreakable,title={source}]{minic}
+int main() {
+    int x = 1;
+    if (true) {
+        x = x + 1;
+    } else {
+        x = 0;
+    }
+    while (false) {
+        x = x - 1;
+    }
+    return x;
+}
+\end{codebox}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.485\textwidth}
+\begin{codebox}[unbreakable,title={three-address code}]{tac}
+<<main:>>
+x = 1
+t1 = x + 1
+x = t1
+return x
+\end{codebox}
+\end{minipage}
+
+No label and no jump is left in the output: the \code{else} branch and the dead loop were removed at translation time.
+
+\begin{limitbox}{Known limitation of constant folding}
+Folding is performed on \code{double} values and the result is printed with the default stream precision. Two consequences follow. Integer division of constants is not truncating: \code{7 / 2} folds to \code{3.5}. Integer results with more than six significant digits lose exactness: \code{1234567 * 10} folds to \code{1.23457e+07}. Expressions that are not folded (non-constant operands) are unaffected. A typed folder that uses integer arithmetic for \code{int} operands would remove both problems; see Section~\ref{sec:limits}.
+\end{limitbox}
+
+% =====================================================================
+\section{Target Code Generation}\label{sec:codegen}
+
+The last stage translates the three-address code, line by line, into a \emph{teaching assembly}. It is designed to be readable and self-consistent rather than executable: all values are named memory cells (variables and temporaries), and a single accumulator register \code{R1} carries each operation. The register \code{R0} carries a function's return value to its caller.
+
+\subsection{Instruction set}
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\textwidth}{@{}>{\ttfamily\footnotesize}L{3.9cm}Y@{}}
+\toprule
+\tablehead \hdr{Instruction} & \hdr{Semantics}\\
+\midrule
+LOAD R1, src & R1 $\leftarrow$ value of a variable, temporary or literal.\\
+STORE dst, R1 & Store R1 into a variable or temporary.\\
+ADD SUB MUL DIV R1, src & R1 $\leftarrow$ R1 \emph{op} src.\\
+CMP R1, src & Compare R1 with src; sets the comparison state.\\
+SETEQ SETNE SETLT SETLE SETGT SETGE R1 & R1 $\leftarrow$ 1 if the relation holds for the last \code{CMP}, otherwise 0.\\
+NOT R1 & Logical negation of R1.\\
+ITOF R1 & Convert the integer in R1 to floating point.\\
+JMP L & Unconditional jump to label \code{L}.\\
+JNZ R1, L & Jump to \code{L} if R1 is non-zero.\\
+PARAM v & Push an argument for the next \code{CALL}.\\
+CALL f & Call \code{f}; consumes the most recent \code{PARAM} values; the result is delivered in R0.\\
+RET [R1] & Return, optionally with the value in R1.\\
+\bottomrule
+\end{tabularx}
+\caption{The 20 instructions of the teaching assembly (arithmetic and comparison families count individually).}
+\end{table}
+
+\subsection{Translation rules}
+Each IR instruction maps to a fixed sequence of assembly instructions. The generator is purely textual: it reads the IR lines produced by the previous stage and needs no access to the AST.
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\textwidth}{@{}>{\ttfamily\footnotesize}L{4.2cm}>{\ttfamily\footnotesize}Y@{}}
+\toprule
+\tablehead \hdr{Three-address code} & \hdr{Assembly}\\
+\midrule
+x = y & LOAD R1, y;\ STORE x, R1\\
+t = a + b \ (also - * /) & LOAD R1, a;\ ADD R1, b;\ STORE t, R1\\
+t = a < b \ (any relation) & LOAD R1, a;\ CMP R1, b;\ SETLT R1;\ STORE t, R1\\
+t = ! a & LOAD R1, a;\ NOT R1;\ STORE t, R1\\
+t = int\_to\_float a & LOAD R1, a;\ ITOF R1;\ STORE t, R1\\
+param v & PARAM v\\
+t = call f, n & CALL f;\ STORE t, R0\\
+if c goto L & LOAD R1, c;\ JNZ R1, L\\
+goto L & JMP L\\
+return v & LOAD R1, v;\ RET R1\\
+L: \ \ \ (label) & L:\\
+\bottomrule
+\end{tabularx}
+\caption{Translation of each three-address instruction.}
+\end{table}
+
+\subsection{Example}
+The assembly of the running example, for the three-address code listed in Section~\ref{sec:walkthrough}:
+
+\noindent\begin{minipage}[t]{0.485\textwidth}
+\begin{codebox}[unbreakable,title={\code{--asm}: function sum}]{asmx}
+<<sum:>>
+LOAD R1, a
+ADD R1, b
+STORE t1, R1
+LOAD R1, t1
+STORE s, R1
+LOAD R1, s
+RET R1
+\end{codebox}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.485\textwidth}
+\begin{codebox}[unbreakable,title={\code{--asm}: function main}]{asmx}
+<<main:>>
+PARAM 3
+PARAM 4
+CALL sum
+STORE t2, R0
+LOAD R1, t2
+STORE r, R1
+LOAD R1, r
+CMP R1, 5
+SETGT R1
+STORE t3, R1
+LOAD R1, t3
+JNZ R1, L1
+JMP L2
+<<L1:>>
+LOAD R1, r
+MUL R1, 2
+STORE t4, R1
+LOAD R1, t4
+STORE r, R1
+<<L2:>>
+LOAD R1, r
+RET R1
+\end{codebox}
+\end{minipage}
+
+\begin{designnote}{Design decision: a text-to-text back end}
+Because the generator consumes the printed IR, the two stages can be tested and displayed independently, and a new back end could be added without touching the front end. The cost is that no information beyond the text is available: types, scopes and offsets are not consulted, which is why the output is memory-to-memory code without register allocation or a stack-frame layout.
+\end{designnote}
+
+% =====================================================================
+\section{Error Handling and Diagnostics}\label{sec:errors}
+
+Every diagnostic carries a position in the form \code{line:column}, with one exception noted below. Lexical and syntax errors are printed as they are found; semantic errors are collected and printed together. All diagnostics go to \code{stderr} and the exit status is $1$.
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\textwidth}{@{}L{1.7cm}Y L{4.9cm}@{}}
+\toprule
+\tablehead \hdr{Class} & \hdr{Message (pattern)} & \hdr{Triggered by}\\
+\midrule
+Lexical & \code{unexpected 'c'} & A character no token rule matches.\\
+Syntax & \code{syntax error} & A token sequence not derivable from the grammar.\\
+\midrule
+Semantic & \code{undefined identifier 'x'} & Use or assignment of an undeclared name.\\
+ & \code{call to undefined function 'f'} & Call of an unknown function.\\
+ & \code{duplicate declaration 'x'} & A name declared twice in one scope.\\
+ & \code{duplicate parameter 'p' in function 'f'} & Repeated parameter name (also for prototypes).\\
+ & \code{conflicting declaration of function 'f'} & A prototype or definition whose signature differs.\\
+ & \code{duplicate definition of function 'f'} & Two bodies for one function.\\
+ & \code{initializer type mismatch for 'x'} & Initialiser not compatible with the declared type.\\
+ & \code{assignment type mismatch for 'x'} & Assigned value not compatible with the variable.\\
+ & \code{incompatible operand types for 'op'} & Arithmetic or equality on incompatible types.\\
+ & \code{operator 'op' requires numeric operands} & Ordering comparison on a non-numeric type.\\
+ & \code{operator 'op' requires bool operands} & \code{&&} or \code{||} on a non-boolean; also \code{!}.\\
+ & \code{wrong argument count in call to 'f'} & Too few or too many arguments.\\
+ & \code{argument type mismatch in call to 'f'} & An argument not convertible to its parameter type.\\
+ & \code{return type mismatch: expected 'T'} & A \code{return} value of the wrong type.\\
+ & \code{return outside function} & \code{return} at global level (no position).\\
+ & \code{if / while condition must have type bool} & A non-boolean condition.\\
+\bottomrule
+\end{tabularx}
+\caption{Diagnostics produced by the compiler. Semantic messages are prefixed with \texttt{semantic error: at line:column:}.}
+\end{table}
+
+Real output for the three examples of the brief and for a program with several independent mistakes:
+
+\noindent\begin{minipage}[t]{0.485\textwidth}
+\begin{codebox}[unbreakable,title={program}]{minic}
+int main() {
+    int x;
+    x = 3.5;
+    y = 1 + x;
+    return true;
+}
+\end{codebox}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.485\textwidth}
+\begin{shellbox}[unbreakable,title={diagnostics}]
+semantic error: at 3:5: assignment type mismatch for 'x'
+semantic error: at 4:5: undefined identifier 'y'
+semantic error: at 5:5: return type mismatch: expected 'int'
+\end{shellbox}
+\end{minipage}
+
+The three errors correspond to the brief's examples: assigning \code{3.5} to an \code{int}, using the undefined variable \code{y}, and returning a \code{bool} from an \code{int} function. A second program exercises the function-call checks:
+
+\noindent\begin{minipage}[t]{0.485\textwidth}
+\begin{codebox}[unbreakable,title={program}]{minic}
+int f(int a, float b) { return a; }
+
+int main() {
+    int a = 1;
+    int a = 2;
+    f(1);
+    f(1, true);
+    while (a) { }
+    return g(1);
+}
+\end{codebox}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.485\textwidth}
+\begin{shellbox}[unbreakable,title={diagnostics}]
+semantic error: at 5:9: duplicate declaration 'a'
+semantic error: at 6:5: wrong argument count in call to 'f'
+semantic error: at 7:5: argument type mismatch in call to 'f'
+semantic error: at 8:5: while condition must have type bool
+semantic error: at 9:12: call to undefined function 'g'
+semantic error: at 9:5: return type mismatch: expected 'int'
+\end{shellbox}
+\end{minipage}
+
+Note the last two lines: the undefined function \code{g} yields a first error and, because its result type is unknown, a second one for the \code{return}. A \code{return} at global level is reported without a position because its AST node has no location:
+
+\begin{shellbox}[title={return outside a function}]
+semantic error: return outside function
+\end{shellbox}
+
+% =====================================================================
+\section{Compiler Studio: Web Interface and API}\label{sec:studio}
+
+Compiler Studio is an optional layer on top of the engine. It exists to make the stages visible during a demonstration, and it contains no compiler logic.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  box/.style={rounded corners=5pt,draw=#1,fill=#1!7,line width=1pt,minimum width=3.7cm,minimum height=1.45cm,align=center,font=\sffamily\small\bfseries,text=ink},
+  sub/.style={font=\sffamily\scriptsize,text=slate},
+  arr/.style={{Stealth[length=5pt]}-{Stealth[length=5pt]},line width=1pt,color=ink}
+]
+  \node[box=azure] (ui) at (0,0) {Browser UI\\[1pt]{\mdseries\scriptsize\ttfamily frontend/ \ :8000}};
+  \node[box=amber] (api) at (5.6,0) {HTTP adapter\\[1pt]{\mdseries\scriptsize\ttfamily backend/server.py \ :8765}};
+  \node[box=violet] (core) at (11.2,0) {Compiler core\\[1pt]{\mdseries\scriptsize\ttfamily build/minic}};
+  \draw[arr] (ui) -- node[above,sub]{POST /api/compile} node[below,sub]{JSON} (api);
+  \draw[arr] (api) -- node[above,sub]{subprocess} node[below,sub]{stdout, stderr} (core);
+\end{tikzpicture}
+\caption{Request flow. Only the compiler core knows the language; the other two layers pass data through.}\label{fig:studio}
+\end{figure}
+
+\subsection{HTTP adapter}
+\code{backend/server.py} is a small Python HTTP server that accepts \code{POST /api/compile} with a JSON body \code{{"source": "..."}} and an optional \code{"stage"} field naming one of \code{tokens}, \code{ast}, \code{ast_dot}, \code{semantic}, \code{symbols}, \code{ir} or \code{assembly}. It writes the source to a temporary file, runs \code{build/minic} on it with the matching flag, and returns JSON containing \code{ok}, a list of \code{diagnostics} and the output of the requested stage. The service boundary is deliberately narrow:
+
+\begin{itemize}
+  \item it binds only to \code{127.0.0.1:8765}, and its CORS header admits only the local interface origin;
+  \item a request must be \code{application/json}; otherwise it answers \code{415};
+  \item the body is limited to 256\,000 bytes (\code{413} above that) and must be a JSON object whose \code{source} is a string, with a known \code{stage}, or it answers \code{400};
+  \item every compiler run has a five-second timeout;
+  \item generated code is never executed, and no user-supplied command is ever run.
+\end{itemize}
+
+\subsection{Browser interface}
+The interface is a static page. The left panel is a code editor with syntax highlighting, a line-number gutter, auto-indentation and a live \code{Ln, Col} indicator; source files can be opened and saved. The right panel shows the output of one stage at a time through tabs: \emph{Diagnostics, Tokens, AST, AST $\cdot$ DOT, Semantic, Symbols, IR} and \emph{Assembly}. The AST tab renders a collapsible tree built from the JSON. The \emph{Next stage} button runs the stages \emph{one by one} and reports the real status of each, so a presenter can walk an audience through the compiler; any tab's output can be copied or downloaded. Located diagnostics are clickable and move the cursor to the offending line and column.
+
+\begin{figure}[H]
+\centering
+\fcolorbox{mist}{mist}{\includegraphics[width=0.93\textwidth]{figures/ui_diag_c.png}}\\[8pt]
+\fcolorbox{mist}{mist}{\includegraphics[width=0.93\textwidth]{figures/ui_asm_c.png}}
+\caption{Compiler Studio. Top: located semantic diagnostics for a faulty program. Bottom: the assembly tab for the running example.}\label{fig:ui}
+\end{figure}
+
+% =====================================================================
+\section{Testing and Evaluation}\label{sec:tests}
+
+\subsection{Strategy}
+Tests are organised in layers, each aimed at a different risk, and all are run from the command line.
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\textwidth}{@{}L{3.1cm}L{3.8cm}Y@{}}
+\toprule
+\tablehead \hdr{Layer} & \hdr{Location} & \hdr{What it checks}\\
+\midrule
+Acceptance cases & \code{tests/test_cli.py} & 41 small programs; each must be accepted or rejected as expected (22 accepted, 19 rejected).\\
+Stage-output assertions & \code{tests/run.sh} & 30 shell assertions on the tokens, symbol table, IR, assembly and DOT of fixture programs, plus rejection of two invalid fixtures.\\
+Structural IR checks & \code{tests/test_cli.py} & Short-circuit ordering of the right operand, constant-folded precedence, prototypes emitting no body.\\
+API boundary & \code{tests/test_api.py} & 16 checks of the HTTP contract: per-stage results, status codes 200, 400, 413, 415.\\
+Fixtures and examples & \code{tests/*.mc}, \code{examples/} & 11 fixture programs and 2 examples, used by the layers above and by the demo.\\
+\bottomrule
+\end{tabularx}
+\caption{Test layers.}
+\end{table}
+
+\subsection{Coverage of the 41 acceptance cases}
+Figure~\ref{fig:tests} groups the acceptance cases by the language feature they exercise and by the verdict expected. Rejections cover every error class of the brief; acceptances cover the positive paths that those errors are deviations from.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  xbar stacked, width=0.98\textwidth, height=7.4cm, bar width=10pt,
+  xmin=0, xmax=11, xtick={0,2,4,6,8,10},
+  xlabel={\sffamily\footnotesize number of cases}, xmajorgrids, major grid style={mist},
+  symbolic y coords={Core language,Declarations and assignments,Comparison and logical,Functions and prototypes,int to float conversion,Optimization and loops,Calls and returns,Syntax and lexical},
+  ytick=data, y dir=reverse, enlarge y limits=0.07,
+  tick label style={font=\sffamily\scriptsize}, axis line style={slate!50},
+  legend style={at={(0.98,0.04)},anchor=south east,font=\sffamily\scriptsize,draw=mist,fill=white},
+  legend cell align=left, nodes near coords, nodes near coords style={font=\sffamily\tiny,text=white},
+  point meta=explicit symbolic,
+]
+\addplot[fill=tealc,draw=none] coordinates {(10,Core language)[{10}] (0,Declarations and assignments)[{}] (4,Comparison and logical)[{4}] (2,Functions and prototypes)[{2}] (4,int to float conversion)[{4}] (2,Optimization and loops)[{2}] (0,Calls and returns)[{}] (0,Syntax and lexical)[{}]};
+\addplot[fill=rose,draw=none] coordinates {(0,Core language)[{}] (4,Declarations and assignments)[{4}] (3,Comparison and logical)[{3}] (5,Functions and prototypes)[{5}] (2,int to float conversion)[{2}] (0,Optimization and loops)[{}] (3,Calls and returns)[{3}] (2,Syntax and lexical)[{2}]};
+\legend{accepted (22),rejected (19)}
+\end{axis}
+\end{tikzpicture}
+\caption{The 41 acceptance cases by feature area and expected verdict.}\label{fig:tests}
+\end{figure}
+
+A selection of cases, with the reason a program is rejected, illustrates the style of the suite:
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\textwidth}{@{}>{\ttfamily\footnotesize}L{8.4cm}L{1.6cm}Y@{}}
+\toprule
+\tablehead \hdr{Program (abbreviated)} & \hdr{Verdict} & \hdr{Reason}\\
+\midrule
+int main()\{ return missing; \} & reject & Undefined identifier.\\
+int main()\{ int x; int x; return 0; \} & reject & Duplicate declaration.\\
+int main()\{ bool x; x = 1; return 0; \} & reject & \code{int} assigned to \code{bool}.\\
+int main()\{ return !1; \} & reject & \code{!} needs a \code{bool}.\\
+int main()\{ return later(1); \} int later(int v)\{...\} & reject & Call before declaration.\\
+int f(int a); float f(int a)\{...\} & reject & Conflicting prototype.\\
+int main()\{ float v = 1.5; return v; \} & reject & Narrowing \code{float} to \code{int}.\\
+int f(int a)\{...\} int main()\{ return f(); \} & reject & Wrong argument count.\\
+int main()\{ int x = ; return x; \} & reject & Syntax error.\\
+int main()\{ @ return 0; \} & reject & Lexical error.\\
+int fact(int n)\{...\} int main()\{ return fact(3); \} & accept & Recursion.\\
+bool main()\{ return true || false \&\& false; \} & accept & Precedence of \code{&&} over \code{||}.\\
+float widen(float v); float main()\{ return widen(2); \} ... & accept & Prototype and \code{int} to \code{float} argument.\\
+int main()\{ while (true) \{\} return 0; \} & accept & Constant infinite loop.\\
+\bottomrule
+\end{tabularx}
+\caption{Representative acceptance cases.}
+\end{table}
+
+\subsection{Results}
+In the verification environment the three Python and shell entry points produced the following output:
+
+\begin{shellbox}[title={Test runs}]
+$ ./tests/run.sh
+CLI integration checks passed
+41/41 compiler cases passed
+short-circuit IR check passed
+
+$ python3 tests/test_api.py
+16/16 API boundary and stage cases passed
+\end{shellbox}
+
+\subsection{What the tests do and do not prove}
+The suites show that the compiler accepts and rejects the right programs and that selected stages emit the right patterns. They do not \emph{execute} the generated code, because the assembly targets an abstract machine for which no interpreter exists in the repository. The correctness of the generated assembly is therefore established by inspection and by structural assertions, not by comparing run-time results; an IR or assembly interpreter is the most valuable test-infrastructure addition (Section~\ref{sec:limits}).
+
+% =====================================================================
+\section{End-to-End Walkthrough}\label{sec:walkthrough}
+
+This section follows the running example of Section~\ref{sec:lang} through the stages that have not yet been shown for it.
+
+\paragraph{Tokens.} The lexer produces 58 tokens for the 14 lines of source (excerpt in Section~\ref{sec:lexer}).
+
+\paragraph{AST.} The parser builds the tree of Figure~\ref{fig:ast}; because the program contains no errors, the AST output and the semantic check both succeed.
+
+\paragraph{Symbol table.} The analyzer records the two functions and the variables, with offsets assigned in declaration order:
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{@{}llllrl@{}}
+\toprule
+\tablehead \hdr{name} & \hdr{type} & \hdr{kind} & \hdr{scope} & \hdr{offset} & \hdr{parameters}\\
+\midrule
+\code{sum} & \code{int} & function & \code{global} & \code{-1} & \code{int, int} \\
+\code{a} & \code{int} & parameter & \code{sum} & \code{0} & -- \\
+\code{b} & \code{int} & parameter & \code{sum} & \code{1} & -- \\
+\code{s} & \code{int} & variable & \code{sum} & \code{2} & -- \\
+\code{main} & \code{int} & function & \code{global} & \code{-1} & -- \\
+\code{r} & \code{int} & variable & \code{main} & \code{3} & -- \\
+\bottomrule
+\end{tabular}
+\caption{Symbol table of the running example.}
+\end{table}
+
+\paragraph{Intermediate code.} Each source construct has an identifiable counterpart in the three-address code:
+
+\begin{codebox}[title={./build/minic --ir spec.mc}]{tac}
+<<sum:>>
+t1 = a + b
+s = t1
+return s
+<<main:>>
+param 3
+param 4
+t2 = call sum, 2
+r = t2
+t3 = r > 5
+if t3 goto L1
+goto L2
+<<L1:>>
+t4 = r * 2
+r = t4
+<<L2:>>
+return r
+\end{codebox}
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\textwidth}{@{}L{4.3cm}Y@{}}
+\toprule
+\tablehead \hdr{Source} & \hdr{Three-address code}\\
+\midrule
+\code{s = a + b;} & \code{t1 = a + b} then \code{s = t1}: the expression is computed into a temporary and then stored.\\
+\code{r = sum(3, 4);} & Two \code{param} instructions, \code{t2 = call sum, 2}, then \code{r = t2}.\\
+\code{if (r > 5) { ... }} & \code{t3 = r > 5}, \code{if t3 goto L1}, \code{goto L2}: the body is reached through \code{L1}; \code{L2} is the join point.\\
+\code{r = r * 2;} & \code{t4 = r * 2} then \code{r = t4}.\\
+\bottomrule
+\end{tabularx}
+\caption{Correspondence between source and three-address code.}
+\end{table}
+
+\paragraph{Target code.} The assembly of this program was shown in Section~\ref{sec:codegen}. Note how \code{r = sum(3, 4)} becomes two \code{PARAM} instructions, \code{CALL sum} and \code{STORE t2, R0}, and how the comparison \code{r > 5} becomes \code{CMP R1, 5} followed by \code{SETGT R1}.
+
+% =====================================================================
+\section{Project Organisation}\label{sec:org}
+
+\subsection{Development approach}
+The repository records 30 commits that follow the conventional \code{feat}, \code{fix}, \code{test} and \code{docs} prefixes. Development proceeded in vertical slices: a first slice parsed a program and printed tokens and a minimal AST as JSON; later slices added one capability at a time, each with tests. Figure~\ref{fig:timeline} groups the commits into phases.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  ms/.style={circle,fill=#1,minimum size=0.5cm,inner sep=0,font=\sffamily\bfseries\scriptsize,text=white},
+  lab/.style={font=\sffamily\scriptsize,align=center,text width=2.1cm,text=ink},
+  rng/.style={font=\sffamily\tiny,text=slate}
+]
+  \draw[line width=2pt,color=mist] (0.2,0) -- (15.6,0);
+  \foreach \x/\c/\n/\t/\r [count=\i] in {
+    1.3/azure/1/{Front end: lexer, parser, AST JSON, located errors}/{commits 1--6},
+    3.5/tealc/2/{Semantic analysis and symbol checks}/{commits 7--8},
+    5.7/amber/3/{Back end: pseudo-assembly and constant folding}/{commits 9--10},
+    7.9/violet/4/{DOT export and 20 acceptance cases}/{commits 11--12},
+    10.1/azure/5/{Compiler Studio: API, web UI, stage stepping}/{commits 13--25},
+    12.3/tealc/6/{Language growth: comparisons, logic, prototypes, widening}/{commits 26--29},
+    14.5/rose/7/{Optimizations and delivery docs}/{commit 30}} {
+    \node[ms=\c] (m\i) at (\x,0) {\n};
+    \ifodd\i
+      \node[lab,anchor=south] at (\x,0.55) {\t};
+      \node[rng,anchor=north] at (\x,-0.35) {\r};
+    \else
+      \node[lab,anchor=north] at (\x,-0.55) {\t};
+      \node[rng,anchor=south] at (\x,0.35) {\r};
+    \fi
+  }
+\end{tikzpicture}
+\caption{Development phases reconstructed from the commit history.}\label{fig:timeline}
+\end{figure}
+
+\subsection{Components and responsibilities}
+The repository history records a single contributor, \reportauthor, who was responsible for every component below.
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\textwidth}{@{}>{\bfseries}L{3.7cm}L{5.4cm}Y@{}}
+\toprule
+\tablehead \hdr{Area} & \hdr{Components} & \hdr{Deliverable}\\
+\midrule
+Language and front end & Language specification, lexer, grammar, parser & \code{docs/language.md}, \code{lexer.l}, \code{parser.y}\\
+Analysis & AST, symbol table, semantic analyzer & \code{ast.cpp}, \code{semantic.cpp}\\
+Back end & IR generator, optimizer, target generator & \code{ir.cpp}, \code{codegen.cpp}\\
+Tooling & CLI driver, HTTP adapter, web interface & \code{main.cpp}, \code{server.py}, \code{frontend/}\\
+Quality and docs & Test suites, fixtures, documentation, demo guide & \code{tests/}, \code{docs/}, this report\\
+\bottomrule
+\end{tabularx}
+\caption{Responsibilities.}
+\end{table}
+
+% =====================================================================
+\section{Limitations and Future Work}\label{sec:limits}
+
+The compiler is an educational subset and is explicit about what it does not do. The items below were identified while preparing this report; the first two affect the correctness of generated code and are the first candidates for improvement.
+
+\begin{limitbox}{1. Constant folding is not type-aware}
+Constants are folded through \code{double}. Integer division of constants gives a fractional result (\code{7 / 2} $\to$ \code{3.5}) and large integer results are printed in scientific notation (\code{1234567 * 10} $\to$ \code{1.23457e+07}). \emph{Fix:} fold \code{int} operands with integer arithmetic and truncating division, and \code{float} operands with floating-point arithmetic.
+\end{limitbox}
+
+\begin{limitbox}{2. Shadowed variables are not renamed in the IR}
+The semantic analyzer handles shadowing correctly, but the IR and the assembly use source names directly. When an inner block redeclares a name, both variables map to the same cell. In the scope example of Section~\ref{sec:semantic} the inner \code{x = 2} overwrites the outer \code{x}, which the later loop condition then reads:
+\begin{codebox}[unbreakable,title={IR of main in the scope example (excerpt)}]{tac}
+<<main:>>
+x = 1
+x = 2
+t3 = int_to_float x
+y = t3
+<<L1:>>
+t4 = x < g
+if t4 goto L2
+goto L3
+\end{codebox}
+\emph{Fix:} give every declaration a unique name during IR generation (for example \texttt{x\#1}) or allocate frame offsets from the symbol table.
+\end{limitbox}
+
+\begin{enumerate}[label=\textbf{\arabic*.},start=3]
+  \item \textbf{No data-flow analyses.} Definite assignment and all-paths-return are not checked. Algebraic simplification can leave self-assignments such as \code{sum = sum}, and code after an unconditional \code{return} or an infinite loop is not removed.
+  \item \textbf{One syntax error per run.} The grammar has no error productions, so parsing stops at the first error. Adding Bison's \code{error} token would allow recovery and multiple reports.
+  \item \textbf{No control-flow graph.} The brief suggests Graphviz for the CFG as well as the AST; only the AST is exported. Basic blocks would also enable copy propagation and dead-code elimination.
+  \item \textbf{Unexecutable target.} The assembly has no register allocation, stack frame or calling-convention details, and the symbol-table \code{offset} is not used by the back end.
+  \item \textbf{Language subset.} There is no \code{void}, \code{for}, \code{break}, string, array or pointer type. Unary operators are encoded as \code{Binary} nodes.
+  \item \textbf{Position of one diagnostic.} \code{return outside function} carries no source position because the node created for a top-level \code{return} has none.
+\end{enumerate}
+
+\paragraph{Future work.} In order of expected value: (1) typed constant folding; (2) a renaming pass for shadowed variables; (3) a small interpreter for the three-address code and the assembly, to turn the tests into end-to-end behavioural checks; (4) basic blocks, a CFG export and local optimizations; (5) error recovery in the parser; (6) \code{void} functions and \code{for} loops; (7) a back end for a real instruction set.
+
+% =====================================================================
+\section{Conclusion}
+
+Mini-C Compiler Studio implements a complete compiler for a small but non-trivial language: a Flex lexer, a conflict-free Bison grammar that builds the AST, a scope-aware semantic analyzer with a symbol table, a three-address IR with three optimizations, and a documented pseudo-assembly back end. Each stage is reachable from the command line and from a local web interface that shows the output of the real compiler. Forty-one acceptance cases, thirty shell assertions and sixteen API checks pin the behaviour down. The limitations in Section~\ref{sec:limits} are well understood and have concrete remedies, which makes the project a sound base for further work on type-aware optimization, data-flow analysis and execution of the generated code.
+
+% =====================================================================
+\appendix
+\section{Building and Running}
+
+\begin{shellbox}[title={Build and test}]
+# requirements: C++17 compiler, Flex 2.6+, Bison 2.3+, Python 3.10+
+make -j                      # builds build/minic
+./tests/run.sh               # CLI integration suite and 41 acceptance cases
+python3 tests/test_api.py    # HTTP boundary checks (needs a local port)
+\end{shellbox}
+
+\begin{shellbox}[title={Run Compiler Studio (two terminals)}]
+# terminal 1
+make && python3 backend/server.py          # API on 127.0.0.1:8765
+
+# terminal 2
+python3 -m http.server 8000 --directory frontend
+# then open http://127.0.0.1:8000
+\end{shellbox}
+
+\section{Second Worked Example: Recursion}
+A recursive function shows calls inside expressions and a conditional return. The compiler's three-address code and assembly are:
+
+\begin{codebox}[title={factorial: source}]{minic}
+int fact(int n) {
+    if (n == 0) return 1;
+    return n * fact(n - 1);
+}
+
+int main() {
+    return fact(3);
+}
+\end{codebox}
+
+\noindent\begin{minipage}[t]{0.485\textwidth}
+\begin{codebox}[unbreakable,title={three-address code}]{tac}
+<<fact:>>
+t1 = n == 0
+if t1 goto L1
+goto L2
+<<L1:>>
+return 1
+<<L2:>>
+t3 = n - 1
+param t3
+t4 = call fact, 1
+t2 = n * t4
+return t2
+<<main:>>
+param 3
+t5 = call fact, 1
+return t5
+\end{codebox}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.485\textwidth}
+\begin{codebox}[unbreakable,title={assembly}]{asmx}
+<<fact:>>
+LOAD R1, n
+CMP R1, 0
+SETEQ R1
+STORE t1, R1
+LOAD R1, t1
+JNZ R1, L1
+JMP L2
+<<L1:>>
+LOAD R1, 1
+RET R1
+<<L2:>>
+LOAD R1, n
+SUB R1, 1
+STORE t3, R1
+PARAM t3
+CALL fact
+STORE t4, R0
+LOAD R1, n
+MUL R1, t4
+STORE t2, R1
+LOAD R1, t2
+RET R1
+<<main:>>
+PARAM 3
+CALL fact
+STORE t5, R0
+LOAD R1, t5
+RET R1
+\end{codebox}
+\end{minipage}
+
+\end{document}
