@@ -18,7 +18,7 @@
   <main>
     <section class="panel editor-panel">
       <div class="bar">
-        <div class="file"><i></i>program.mc</div>
+        <div class="file"><i></i><span id="filename">program.mc</span></div>
         <div class="actions">
           <button id="open-file" class="quiet">Open file</button>
           <input id="file-input" type="file" accept=".mc,.c,.txt" hidden>
@@ -49,7 +49,7 @@ int main() {
     <section class="panel results-panel">
       <div class="bar">
         <h2>Compiler pipeline</h2>
-        <div class="actions"><button id="download-output" class="quiet">Download</button><button id="next-stage" class="quiet">Next stage →</button><span id="badge" class="badge">IDLE</span></div>
+        <div class="actions"><button id="copy-output" class="quiet">Copy output</button><button id="download-output" class="quiet">Download</button><button id="next-stage" class="quiet">Next stage →</button><span id="badge" class="badge">IDLE</span></div>
       </div>
       <nav id="tabs" aria-label="Compiler output stages">
         <button class="active" data-stage="diagnostics"><i></i>Diagnostics</button>

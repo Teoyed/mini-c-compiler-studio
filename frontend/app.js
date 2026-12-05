@@ -3,6 +3,7 @@ const source = $('#source'), output = $('#output'), statusEl = $('#status'), bad
 const compileButton = $('#compile'), hl = $('#highlight code'), hlPre = $('#highlight');
 const gutter = $('#gutter'), pos = $('#pos'), tabs = $('#tabs'), conn = $('#conn');
 let result = null, activeStage = 'diagnostics', lineCount = 0, stageIndex = 0;
+let currentFileName = 'program.mc';
 const stageOrder = ['tokens', 'ast', 'ast_dot', 'semantic', 'symbols', 'ir', 'assembly'];
 const nextStageButton = $('#next-stage');
 
@@ -269,13 +270,22 @@ $('#file-input').addEventListener('change', async event => {
   const file = event.target.files[0];
   if (file) {
     source.value = await file.text();
-    document.querySelector('.file').lastChild.textContent = file.name;
+    currentFileName = file.name;
+    $('#filename').textContent = currentFileName;
     syncEditor();
     statusEl.textContent = `Loaded ${file.name}`;
   }
   event.target.value = '';
 });
-$('#save-source').addEventListener('click', () => download('program.mc', source.value));
+$('#save-source').addEventListener('click', () => download(currentFileName, source.value));
+$('#copy-output').addEventListener('click', async () => {
+  if (!result) return;
+  const value = activeStage === 'diagnostics' ? (result.diagnostics || []).join('\n') : result[activeStage];
+  if (value == null) return;
+  const text = typeof value === 'string' ? value : JSON.stringify(value, null, 2);
+  try { await navigator.clipboard.writeText(text); statusEl.textContent = 'Output copied'; }
+  catch { statusEl.textContent = 'Clipboard access unavailable'; }
+});
 $('#download-output').addEventListener('click', () => {
   if (!result) return;
   const value = activeStage === 'diagnostics' ? (result.diagnostics || []).join('\n') : result[activeStage];
