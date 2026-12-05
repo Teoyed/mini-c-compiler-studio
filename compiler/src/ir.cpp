@@ -49,6 +49,12 @@ std::string commonNumeric(const std::string& left, const std::string& right) {
     if (!isNumeric(left) || !isNumeric(right)) return {};
     return left == "float" || right == "float" ? "float" : "int";
 }
+bool equalsNumber(const std::optional<std::string>& value, double expected) {
+    if (!value) return false;
+    char* end = nullptr;
+    const double number = std::strtod(value->c_str(), &end);
+    return end && *end == '\0' && number == expected;
+}
 
 struct FunctionType {
     std::string result;
@@ -114,7 +120,37 @@ struct Generator {
             return result;
         }
         if (auto binary = std::dynamic_pointer_cast<Binary>(node)) {
+            if (binary->op == "&&" || binary->op == "||") {
+                const auto left = constant(binary->left), right = constant(binary->right);
+                if (binary->op == "&&") {
+                    if (left == std::optional<std::string>("false")) return "false";
+                    if (left == std::optional<std::string>("true")) return expr(binary->right);
+                    if (right == std::optional<std::string>("true")) return expr(binary->left);
+                    if (right == std::optional<std::string>("false")) { expr(binary->left); return "false"; }
+                } else {
+                    if (left == std::optional<std::string>("true")) return "true";
+                    if (left == std::optional<std::string>("false")) return expr(binary->right);
+                    if (right == std::optional<std::string>("false")) return expr(binary->left);
+                    if (right == std::optional<std::string>("true")) { expr(binary->left); return "true"; }
+                }
+            }
             if (auto folded = constant(node)) return *folded;
+            const auto leftConstant = constant(binary->left), rightConstant = constant(binary->right);
+            const auto resultType = typeOf(node);
+            if ((binary->op == "+" && equalsNumber(leftConstant, 0)) ||
+                (binary->op == "+" && equalsNumber(rightConstant, 0)) ||
+                (binary->op == "-" && equalsNumber(rightConstant, 0)) ||
+                (binary->op == "*" && equalsNumber(leftConstant, 1)) ||
+                (binary->op == "*" && equalsNumber(rightConstant, 1)) ||
+                (binary->op == "/" && equalsNumber(rightConstant, 1))) {
+                const bool useLeft = (binary->op == "+" && equalsNumber(rightConstant, 0)) ||
+                    (binary->op == "-" && equalsNumber(rightConstant, 0)) ||
+                    (binary->op == "*" && equalsNumber(rightConstant, 1)) ||
+                    binary->op == "/";
+                const auto& operand = useLeft ? binary->left : binary->right;
+                const auto operandType = typeOf(operand);
+                return convert(expr(operand), operandType, resultType);
+            }
             auto result = "t" + std::to_string(++temp);
             if (binary->op == "unary!") {
                 auto value = expr(binary->right);
@@ -193,6 +229,12 @@ struct Generator {
             for (auto& item : block->items) stmt(item);
             scopes.pop_back();
         } else if (auto conditional = std::dynamic_pointer_cast<If>(node)) {
+            const auto knownCondition = constant(conditional->condition);
+            if (knownCondition == std::optional<std::string>("true")) { stmt(conditional->thenBranch); return; }
+            if (knownCondition == std::optional<std::string>("false")) {
+                if (conditional->elseBranch) stmt(conditional->elseBranch);
+                return;
+            }
             auto condition = expr(conditional->condition);
             auto yes = "L" + std::to_string(++label), end = "L" + std::to_string(++label);
             code.push_back("if " + condition + " goto " + yes);
@@ -202,6 +244,15 @@ struct Generator {
             stmt(conditional->thenBranch);
             code.push_back(end + ":");
         } else if (auto loop = std::dynamic_pointer_cast<While>(node)) {
+            const auto knownCondition = constant(loop->condition);
+            if (knownCondition == std::optional<std::string>("false")) return;
+            if (knownCondition == std::optional<std::string>("true")) {
+                auto head = "L" + std::to_string(++label);
+                code.push_back(head + ":");
+                stmt(loop->body);
+                code.push_back("goto " + head);
+                return;
+            }
             auto head = "L" + std::to_string(++label), body = "L" + std::to_string(++label), end = "L" + std::to_string(++label);
             code.push_back(head + ":");
             code.push_back("if " + expr(loop->condition) + " goto " + body);

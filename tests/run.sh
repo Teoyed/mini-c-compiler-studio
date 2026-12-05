@@ -22,6 +22,14 @@ make -s
 ./build/minic --ast-dot tests/prototypes.mc | grep -q '^digraph AST'
 ./build/minic --ir tests/conversions.mc | grep -q 'int_to_float'
 [ "$(./build/minic --asm tests/conversions.mc | grep -c '^ITOF R1$')" -ge 5 ]
+./build/minic --ir tests/optimizations.mc | grep -q '^sum = x$'
+./build/minic --ir tests/optimizations.mc | grep -q '^product = x$'
+./build/minic --ir tests/optimizations.mc | grep -q '^quotient = x$'
+./build/minic --ir tests/optimizations.mc | grep -q '^t[0-9][0-9]* = call side, 0$'
+./build/minic --ir tests/optimizations.mc | grep -q 'int_to_float x'
+if ./build/minic --ir tests/optimizations.mc | grep -q 'goto L'; then echo 'constant control flow was not optimized' >&2; exit 1; fi
+./build/minic --ir tests/optimizations_infinite.mc | grep -Eq '^goto L[0-9]+$'
+if ./build/minic --ir tests/optimizations_infinite.mc | grep -q '^if true goto'; then echo 'constant true loop retained a condition' >&2; exit 1; fi
 ./build/minic --ast-dot tests/valid.mc | grep -q '^digraph AST'
 if ./build/minic tests/invalid_semantic.mc >/dev/null 2>&1; then echo 'semantic error was accepted' >&2; exit 1; fi
 if ./build/minic tests/invalid_syntax.mc >/dev/null 2>&1; then echo 'syntax error was accepted' >&2; exit 1; fi

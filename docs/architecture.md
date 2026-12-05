@@ -18,6 +18,10 @@ The C++ compiler core owns language behavior and remains usable without the UI. 
 
 Each stage reports whether it ran, its output, and diagnostics. Later stages are marked skipped when an earlier prerequisite fails. Step-through UI must reflect these real stage boundaries, not simulate progress.
 
+## Simple optimizations
+
+IR generation folds constant arithmetic, comparisons, and boolean expressions. It removes safe identities such as `x + 0`, `x * 1`, and `x / 1`, while retaining the evaluation of non-constant operands that may call functions. Constant `if` branches are reduced to the reachable branch, `while (false)` bodies are omitted, and `while (true)` becomes an unconditional loop.
+
 ## Local service boundary
 
 The backend binds only to `127.0.0.1` by default. Compile requests contain source text and optional display/file metadata; responses use versioned JSON structures with stable diagnostic codes and source spans. The compiler does not execute generated output or invoke arbitrary user commands. Resource limits and request-size limits belong at the service boundary.

@@ -40,6 +40,8 @@ CASES = [
     ("bool main(){int whole=1;float real=1.0;return whole==real && whole<real+1;}", 0),
     ("int main(){float value=1.5;return value;}", 1),
     ("int take(int value); int main(){return take(1.5);} int take(int x){return x;}", 1),
+    ("int side(){return 2;} int main(){int x=4;int y=x+0;return y;}", 0),
+    ("int main(){while(true){}return 0;}", 0),
     ("int f(int a){return a;} int main(){return f();}", 1),
     ("int f(int a){return a;} int main(){return f(true);}", 1),
     ("int main(){return true;}", 1),
@@ -68,13 +70,13 @@ ir_result = subprocess.run(
 if ir_result.returncode != 0:
     raise SystemExit(f"short-circuit fixture failed: {ir_result.stderr.strip()}")
 lines = ir_result.stdout.splitlines()
-branch = next((i for i, line in enumerate(lines) if line.startswith("if false goto ")), None)
+branch = next((i for i, line in enumerate(lines) if line.startswith("if t") and " goto " in line), None)
 if branch is None:
     raise SystemExit("short-circuit IR did not branch on the left operand")
 right_label = lines[branch].split()[-1] + ":"
 and_label = next((i for i, line in enumerate(lines) if line == right_label), None)
 calls = [i for i, line in enumerate(lines) if "call mark" in line]
-or_branch = next((i for i, line in enumerate(lines) if line.startswith("if true goto ")), None)
+or_branch = next((i for i, line in enumerate(lines) if i > calls[0] and line.startswith("if t") and " goto " in line), None)
 or_label = lines[or_branch].split()[-1] + ":" if or_branch is not None else None
 or_target = next((i for i, line in enumerate(lines) if line == or_label), None)
 if (and_label is None or len(calls) != 2 or or_branch is None or or_target is None
