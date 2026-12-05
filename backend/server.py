@@ -33,6 +33,9 @@ class Handler(BaseHTTPRequestHandler):
         if self.path != "/api/compile":
             self._send(404, {"error": "not_found"})
             return
+        if self.headers.get_content_type() != "application/json":
+            self._send(415, {"error": "content_type_must_be_application_json"})
+            return
         try:
             length = int(self.headers.get("Content-Length", "0"))
             if length <= 0 or length > MAX_SOURCE_BYTES:
@@ -43,6 +46,9 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(400, {"error": "incomplete_request_body"})
                 return
             data = json.loads(raw)
+            if not isinstance(data, dict):
+                self._send(400, {"error": "request_must_be_json_object"})
+                return
             source = data.get("source")
             if not isinstance(source, str):
                 self._send(400, {"error": "source_must_be_string"})
@@ -56,7 +62,11 @@ class Handler(BaseHTTPRequestHandler):
         with tempfile.NamedTemporaryFile("w", suffix=".mc", encoding="utf-8", delete=True) as f:
             f.write(source)
             f.flush()
-            result = subprocess.run([str(COMPILER), f.name], cwd=ROOT, capture_output=True, text=True, timeout=5)
+            try:
+                result = subprocess.run([str(COMPILER), f.name], cwd=ROOT, capture_output=True, text=True, timeout=5)
+            except subprocess.TimeoutExpired:
+                self._send(408, {"error": "compile_timeout"})
+                return
             if result.returncode:
                 self._send(200, {"ok": False, "diagnostics": result.stderr.splitlines(), "ast": None})
                 return
@@ -67,7 +77,11 @@ class Handler(BaseHTTPRequestHandler):
                 return
             stages = {}
             for name, flag in (("tokens", "--tokens"), ("symbols", "--symbols"), ("ir", "--ir"), ("assembly", "--asm"), ("ast_dot", "--ast-dot")):
-                stage = subprocess.run([str(COMPILER), flag, f.name], cwd=ROOT, capture_output=True, text=True, timeout=5)
+                try:
+                    stage = subprocess.run([str(COMPILER), flag, f.name], cwd=ROOT, capture_output=True, text=True, timeout=5)
+                except subprocess.TimeoutExpired:
+                    stages[name] = None
+                    continue
                 stages[name] = stage.stdout if stage.returncode == 0 else None
             self._send(200, {"ok": True, "diagnostics": [], "ast": ast, **stages})
 
