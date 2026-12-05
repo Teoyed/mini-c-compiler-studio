@@ -4,6 +4,7 @@ const compileButton = $('#compile'), hl = $('#highlight code'), hlPre = $('#high
 const gutter = $('#gutter'), pos = $('#pos'), tabs = $('#tabs'), conn = $('#conn');
 let result = null, activeStage = 'diagnostics', lineCount = 0, stageIndex = 0;
 const stageOrder = ['tokens', 'ast', 'ast_dot', 'semantic', 'symbols', 'ir', 'assembly'];
+const nextStageButton = $('#next-stage');
 
 /* ---------- Syntax highlighting (Mini-C editor) ---------- */
 const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -59,6 +60,8 @@ function updatePos() {
 function syncEditor() {
   stageIndex = 0;
   result = null;
+  nextStageButton.disabled = false;
+  nextStageButton.textContent = 'Next stage →';
   hl.innerHTML = highlightC(source.value) + '\n';
   const n = source.value.split('\n').length;
   if (n !== lineCount) {
@@ -236,9 +239,10 @@ async function compile() {
 
 $('#next-stage').addEventListener('click', async () => {
   const stage = stageOrder[stageIndex];
-  if (!stage) { statusEl.textContent = 'All stages completed'; return; }
+  if (!stage) { statusEl.textContent = 'All stages completed'; nextStageButton.disabled = true; return; }
   const button = $('#next-stage');
   button.disabled = true;
+  button.textContent = `Stage ${stageIndex + 1}/${stageOrder.length}…`;
   statusEl.textContent = `Running ${stage}…`;
   try {
     const response = await fetch('http://127.0.0.1:8765/api/compile', {
@@ -247,13 +251,15 @@ $('#next-stage').addEventListener('click', async () => {
     });
     const payload = await response.json();
     if (!response.ok) throw new Error(payload.error || `HTTP ${response.status}`);
-    if (!payload.ok) { result = payload; setActiveTab('diagnostics'); badge.textContent='ERRORS'; document.body.classList.add('error'); }
+    if (!payload.ok) { result = {...(result || {}), ...payload, ok:false}; setActiveTab('diagnostics'); badge.textContent='ERRORS'; document.body.classList.add('error'); }
     else { result = {...(result || {}), ...payload}; setActiveTab(stage); badge.textContent=stage.toUpperCase(); document.body.classList.add('success'); stageIndex++; }
     statusEl.textContent = payload.ok ? `Completed ${stage}` : 'Compilation failed';
     markTabs(); renderStage();
+    button.textContent = stageIndex >= stageOrder.length ? 'Stages complete' : payload.ok ? `Next: ${stageOrder[stageIndex]} →` : `Retry ${stage} →`;
+    button.disabled = stageIndex >= stageOrder.length;
   } catch (error) {
-    result = {ok:false,diagnostics:[`Cannot reach local compiler: ${error.message}`]}; setActiveTab('diagnostics'); renderStage(); badge.textContent='OFFLINE';
-  } finally { button.disabled=false; }
+    result = {...(result || {}), ok:false, diagnostics:[`Cannot reach local compiler: ${error.message}`]}; setActiveTab('diagnostics'); renderStage(); badge.textContent='OFFLINE';button.textContent=`Retry ${stage} →`;
+  } finally { if(stageIndex < stageOrder.length)button.disabled=false; }
 });
 
 /* ---------- Files & shortcuts ---------- */
