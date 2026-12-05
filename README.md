@@ -33,26 +33,21 @@ The CLI integration suite checks lexer/parser output, symbols, IR, assembly, AST
 
 ## Run Compiler Studio
 
-Open two terminals in the repository directory. In the first:
+From the repository directory, run:
 
 ```sh
-make
-python3 backend/server.py
+./run.sh
 ```
 
-In the second:
+The script builds the compiler, starts the API and web app, and opens the browser. Press `Ctrl+C` to stop both services. Use `./run.sh --no-browser` to start the services without opening a browser.
 
-```sh
-python3 -m http.server 8000 --directory frontend
-```
-
-Open <http://127.0.0.1:8000>. The API binds only to `127.0.0.1:8765`; its request contract and source-size limit are documented in [docs/api.md](docs/api.md). The **Next stage** control runs Lexer, Parser/AST, AST-DOT, Semantic Analysis, Symbol Table, IR, and assembly separately.
+The API binds only to `127.0.0.1:8765`; its request contract and source-size limit are documented in [docs/api.md](docs/api.md). The **Next stage** control runs Lexer, Parser/AST, AST-DOT, Semantic Analysis, Symbol Table, IR, and assembly separately.
 
 ## Current scope
 
 Mini-C supports `int`, `float`, and `bool`; arithmetic, comparison, and logical expressions (`==`, `!=`, `<`, `<=`, `>`, `>=`, `&&`, `||`, `!`); implicit widening from `int` to `float`; variable declarations and assignments; function prototypes, definitions, and calls; `if`/`else`, `while`, and `return`; nested blocks; basic type/name checks; TAC; and illustrative pseudo-assembly. It is an educational subset, not a C implementation. See [docs/language.md](docs/language.md) for the grammar and rules.
 
-The compiler applies constant folding, safe algebraic simplifications, and constant-condition control-flow reduction. For the project design report and a repeatable presentation walkthrough, see [docs/final-report.md](docs/final-report.md) and [docs/demo.md](docs/demo.md).
+The compiler applies constant folding, safe algebraic simplifications, and constant-condition control-flow reduction. For a repeatable presentation walkthrough, see [docs/demo.md](docs/demo.md).
 
 ## Layout
 
