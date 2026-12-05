@@ -15,6 +15,8 @@ make -s
 ./build/minic --tokens tests/comparisons.mc | grep -q 'NE[[:space:]]!=.*:'
 ./build/minic --tokens tests/comparisons.mc | grep -q 'LE[[:space:]]<=.*:'
 ./build/minic --tokens tests/comparisons.mc | grep -q 'GE[[:space:]]>=.*:'
+./build/minic --asm tests/logical.mc | grep -q '^NOT R1$'
+./build/minic --ir tests/logical_precedence.mc | grep -q '^return true$'
 ./build/minic --ast-dot tests/valid.mc | grep -q '^digraph AST'
 if ./build/minic tests/invalid_semantic.mc >/dev/null 2>&1; then echo 'semantic error was accepted' >&2; exit 1; fi
 if ./build/minic tests/invalid_syntax.mc >/dev/null 2>&1; then echo 'syntax error was accepted' >&2; exit 1; fi

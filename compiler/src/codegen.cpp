@@ -44,6 +44,12 @@ std::vector<std::string> generate_assembly(const std::vector<std::string>& ir) {
                 out.push_back("STORE " + parts[0] + ", R1");
                 continue;
             }
+            if (parts.size() == 4 && parts[2] == "!") {
+                out.push_back("LOAD R1, " + parts[3]);
+                out.push_back("NOT R1");
+                out.push_back("STORE " + parts[0] + ", R1");
+                continue;
+            }
             if (parts.size() >= 5) {
                 const auto& op = parts[3];
                 out.push_back("LOAD R1, " + parts[2]);

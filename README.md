@@ -17,7 +17,7 @@ make -j
 ./tests/run.sh
 ```
 
-The CLI integration suite checks lexer/parser output, symbols, IR, assembly, AST Graphviz output, and invalid inputs. It includes 23 acceptance cases. API boundary checks need permission to bind a local port and can be run separately with `python3 tests/test_api.py`.
+The CLI integration suite checks lexer/parser output, symbols, IR, assembly, AST Graphviz output, and invalid inputs. It includes 26 acceptance cases plus logical-operator IR checks. API boundary checks need permission to bind a local port and can be run separately with `python3 tests/test_api.py`.
 
 ## CLI
 
@@ -50,7 +50,7 @@ Open <http://127.0.0.1:8000>. The API binds only to `127.0.0.1:8765`; its reques
 
 ## Current scope
 
-Mini-C supports `int`, `float`, and `bool`; arithmetic and comparison expressions (`==`, `!=`, `<`, `<=`, `>`, `>=`); variable declarations and assignments; functions and calls; `if`/`else`, `while`, and `return`; nested blocks; basic type/name checks; TAC; and illustrative pseudo-assembly. It is an educational subset, not a C implementation. See [docs/language.md](docs/language.md) for the draft grammar and rules.
+Mini-C supports `int`, `float`, and `bool`; arithmetic, comparison, and logical expressions (`==`, `!=`, `<`, `<=`, `>`, `>=`, `&&`, `||`, `!`); variable declarations and assignments; functions and calls; `if`/`else`, `while`, and `return`; nested blocks; basic type/name checks; TAC; and illustrative pseudo-assembly. It is an educational subset, not a C implementation. See [docs/language.md](docs/language.md) for the draft grammar and rules.
 
 ## Layout
 

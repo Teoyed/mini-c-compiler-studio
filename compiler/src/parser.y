@@ -15,18 +15,20 @@ int parse_line=1, parse_column=1;
 %locations
 %token INT FLOAT BOOL IF ELSE WHILE RETURN INVALID
 %token <str> IDENT INT_LITERAL FLOAT_LITERAL BOOL_LITERAL
-%token EQ NE LT LE GT GE PLUS MINUS STAR SLASH ASSIGN SEMI COMMA LPAREN RPAREN LBRACE RBRACE
+%token EQ NE LT LE GT GE AND OR NOT PLUS MINUS STAR SLASH ASSIGN SEMI COMMA LPAREN RPAREN LBRACE RBRACE
 %type <str> type
 %type <node> external decl stmt expr primary
 %type <block> block block_items
 %type <function> function
 %type <str> params
 %type <args> arguments
+%left OR
+%left AND
 %left EQ NE
 %left LT LE GT GE
 %left PLUS MINUS
 %left STAR SLASH
-%left UMINUS
+%right UMINUS UNOT
 %nonassoc IF_WITHOUT_ELSE
 %nonassoc ELSE
 %start program
@@ -44,7 +46,7 @@ params: type IDENT { $$=strdup((std::string($1)+":"+$2+";").c_str()); } | params
 block: LBRACE RBRACE {$$=new Block();}|LBRACE block_items RBRACE {$$=$2;};
 block_items: stmt {$$=new Block();$$->items.emplace_back($1);}|block_items stmt {$1->items.emplace_back($2);$$=$1;};
 stmt: decl {$$=$1;}|block {$$=$1;}|IDENT ASSIGN expr SEMI {$$=new Assign($1,NodePtr($3));LOC($$,@1);}|RETURN expr SEMI {$$=new Return(NodePtr($2));LOC($$,@1);}|RETURN SEMI {$$=new Return();LOC($$,@1);}|IF LPAREN expr RPAREN stmt %prec IF_WITHOUT_ELSE {$$=new If(NodePtr($3),NodePtr($5));LOC($$,@1);}|IF LPAREN expr RPAREN stmt ELSE stmt {$$=new If(NodePtr($3),NodePtr($5),NodePtr($7));LOC($$,@1);}|WHILE LPAREN expr RPAREN stmt {$$=new While(NodePtr($3),NodePtr($5));LOC($$,@1);}|expr SEMI {$$=new ExprStmt(NodePtr($1));};
-expr: expr PLUS expr {$$=new Binary("+",NodePtr($1),NodePtr($3));LOC($$,@2);}|expr MINUS expr {$$=new Binary("-",NodePtr($1),NodePtr($3));LOC($$,@2);}|expr STAR expr {$$=new Binary("*",NodePtr($1),NodePtr($3));LOC($$,@2);}|expr SLASH expr {$$=new Binary("/",NodePtr($1),NodePtr($3));LOC($$,@2);}|expr EQ expr {$$=new Binary("==",NodePtr($1),NodePtr($3));LOC($$,@2);}|expr NE expr {$$=new Binary("!=",NodePtr($1),NodePtr($3));LOC($$,@2);}|expr LT expr {$$=new Binary("<",NodePtr($1),NodePtr($3));LOC($$,@2);}|expr LE expr {$$=new Binary("<=",NodePtr($1),NodePtr($3));LOC($$,@2);}|expr GT expr {$$=new Binary(">",NodePtr($1),NodePtr($3));LOC($$,@2);}|expr GE expr {$$=new Binary(">=",NodePtr($1),NodePtr($3));LOC($$,@2);}|MINUS expr %prec UMINUS {$$=new Binary("unary-",NodePtr(new Literal("0")),NodePtr($2));LOC($$,@1);}|primary {$$=$1;};
+expr: expr OR expr {$$=new Binary("||",NodePtr($1),NodePtr($3));LOC($$,@2);}|expr AND expr {$$=new Binary("&&",NodePtr($1),NodePtr($3));LOC($$,@2);}|expr PLUS expr {$$=new Binary("+",NodePtr($1),NodePtr($3));LOC($$,@2);}|expr MINUS expr {$$=new Binary("-",NodePtr($1),NodePtr($3));LOC($$,@2);}|expr STAR expr {$$=new Binary("*",NodePtr($1),NodePtr($3));LOC($$,@2);}|expr SLASH expr {$$=new Binary("/",NodePtr($1),NodePtr($3));LOC($$,@2);}|expr EQ expr {$$=new Binary("==",NodePtr($1),NodePtr($3));LOC($$,@2);}|expr NE expr {$$=new Binary("!=",NodePtr($1),NodePtr($3));LOC($$,@2);}|expr LT expr {$$=new Binary("<",NodePtr($1),NodePtr($3));LOC($$,@2);}|expr LE expr {$$=new Binary("<=",NodePtr($1),NodePtr($3));LOC($$,@2);}|expr GT expr {$$=new Binary(">",NodePtr($1),NodePtr($3));LOC($$,@2);}|expr GE expr {$$=new Binary(">=",NodePtr($1),NodePtr($3));LOC($$,@2);}|MINUS expr %prec UMINUS {$$=new Binary("unary-",NodePtr(new Literal("0")),NodePtr($2));LOC($$,@1);}|NOT expr %prec UNOT {$$=new Binary("unary!",NodePtr(new Literal("true")),NodePtr($2));LOC($$,@1);}|primary {$$=$1;};
 primary: IDENT {$$=new Identifier($1);LOC($$,@1);} | IDENT LPAREN RPAREN {$$=new Call($1);LOC($$,@1);} | IDENT LPAREN arguments RPAREN {auto c=new Call($1);for(auto& a:*$3)c->args.push_back(a);delete $3;$$=c;LOC($$,@1);} | INT_LITERAL {$$=new Literal($1);LOC($$,@1);} | FLOAT_LITERAL {$$=new Literal($1);LOC($$,@1);} | BOOL_LITERAL {$$=new Literal($1);LOC($$,@1);} | LPAREN expr RPAREN {$$=$2;};
 arguments: expr { $$=new std::vector<NodePtr>();$$->push_back(NodePtr($1)); } | arguments COMMA expr {$1->push_back(NodePtr($3));$$=$1;};
 %%

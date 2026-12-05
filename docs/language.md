@@ -10,7 +10,7 @@ Mini-C is a teaching language, not a claim of full C compatibility. Version 0 su
 
 Keywords: `int`, `float`, `bool`, `if`, `else`, `while`, `return`, `true`, `false`.
 
-Identifiers match `[A-Za-z_][A-Za-z0-9_]*`. Integer literals are decimal digit sequences. Float literals contain a decimal point and digits on at least one side. Whitespace and `//` line comments are ignored. Operators: `+ - * / = == != < <= > >=`; punctuation: `; , ( ) { }`. Longest match applies, so `<=` and `!=` are single tokens. Every token and diagnostic carries a source span (file, line, column, end position).
+Identifiers match `[A-Za-z_][A-Za-z0-9_]*`. Integer literals are decimal digit sequences. Float literals contain a decimal point and digits on at least one side. Whitespace and `//` line comments are ignored. Operators: `+ - * / = == != < <= > >= && || !`; punctuation: `; , ( ) { }`. Longest match applies, so multi-character operators are single tokens. Every token and diagnostic carries a source span (file, line, column, end position).
 
 ## Grammar (EBNF)
 
@@ -28,12 +28,14 @@ statement     = block | identifier "=" expression ";"
               | "while" "(" expression ")" statement
               | "return" [ expression ] ";"
               | expression ";" ;
-expression    = equality ;
+expression    = logical_or ;
+logical_or    = logical_and { "||" logical_and } ;
+logical_and   = equality { "&&" equality } ;
 equality      = relation { ( "==" | "!=" ) relation } ;
 relation      = additive { ( "<" | "<=" | ">" | ">=" ) additive } ;
 additive      = multiplicative { ( "+" | "-" ) multiplicative } ;
 multiplicative= unary { ( "*" | "/" ) unary } ;
-unary         = [ "+" | "-" ] unary | primary ;
+unary         = ( "-" | "!" ) unary | primary ;
 primary       = integer | float | "true" | "false" | identifier
               | identifier "(" [ arguments ] ")"
               | "(" expression ")" ;
@@ -49,8 +51,9 @@ Function calls are expressions. The expression-statement form permits calls; oth
 - Function names share the global namespace with global variables. Function overloading is not supported.
 - Parameters are declared in the function's outermost body scope. Nested blocks create scopes.
 - `int`, `float`, and `bool` are distinct. No implicit conversions are allowed in version 0.
-- Arithmetic operators require numeric operands of the same type and produce that type. Unary `+`/`-` require a numeric operand.
+- Arithmetic operators require numeric operands of the same type and produce that type. Unary `-` requires a numeric operand. Unary `!` and binary `&&`/`||` require `bool` operands and produce `bool`.
 - `<`, `<=`, `>`, and `>=` require matching numeric operands and produce `bool`. `==` and `!=` require matching operand types and produce `bool`.
+- `&&` and `||` evaluate left to right with short-circuit behavior: the right operand is skipped when the left operand determines the result.
 - `if` and `while` conditions must be `bool`.
 - Assignment and initialized declarations require an expression matching the declared/target type.
 - Calls require a declared function, matching argument count, and matching argument types. Calls to functions declared later are allowed only if a prior prototype is added; prototypes are not in the initial grammar, so declaration order applies.
@@ -58,4 +61,4 @@ Function calls are expressions. The expression-statement form permits calls; oth
 
 ## Open decisions
 
-Remaining language decisions are whether to add prototypes, logical operators, and implicit `int` to `float` conversion. Keep the first vertical slice narrow until lexer, parser, AST, and source spans work end-to-end.
+Remaining language decisions are whether to add prototypes and implicit `int` to `float` conversion. Keep the first vertical slice narrow until lexer, parser, AST, and source spans work end-to-end.

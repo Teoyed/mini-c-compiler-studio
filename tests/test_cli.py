@@ -24,6 +24,9 @@ CASES = [
     ("bool main(){int a=2;int b=3;bool x=a!=b;bool y=a<=b;bool z=b>=a;return x==y;}", 0),
     ("bool main(){float a=1.5;float b=2.5;return a<=b;}", 0),
     ("int main(){bool x=true;return x<=true;}", 1),
+    ("bool main(){bool a=true;bool b=false;return a&& !b || b;}", 0),
+    ("bool main(){return true || false && false;}", 0),
+    ("int main(){return !1;}", 1),
     ("int f(int a){return a;} int main(){return f();}", 1),
     ("int f(int a){return a;} int main(){return f(true);}", 1),
     ("int main(){return true;}", 1),
@@ -43,3 +46,32 @@ with tempfile.TemporaryDirectory() as tmp:
             raise SystemExit(f"case {i} expected exit class {expected}, got {actual}: {result.stderr.strip()}")
         passed += 1
 print(f"{passed}/{len(CASES)} compiler cases passed")
+
+ir_result = subprocess.run(
+    [str(ROOT / "build/minic"), "--ir", str(ROOT / "tests/logical_short_circuit.mc")],
+    capture_output=True,
+    text=True,
+)
+if ir_result.returncode != 0:
+    raise SystemExit(f"short-circuit fixture failed: {ir_result.stderr.strip()}")
+lines = ir_result.stdout.splitlines()
+branch = next((i for i, line in enumerate(lines) if line.startswith("if false goto ")), None)
+if branch is None:
+    raise SystemExit("short-circuit IR did not branch on the left operand")
+right_label = lines[branch].split()[-1] + ":"
+and_label = next((i for i, line in enumerate(lines) if line == right_label), None)
+calls = [i for i, line in enumerate(lines) if "call mark" in line]
+or_branch = next((i for i, line in enumerate(lines) if line.startswith("if true goto ")), None)
+or_label = lines[or_branch].split()[-1] + ":" if or_branch is not None else None
+or_target = next((i for i, line in enumerate(lines) if line == or_label), None)
+if (and_label is None or len(calls) != 2 or or_branch is None or or_target is None
+        or not branch < and_label < calls[0] < or_branch < calls[1] < or_target):
+    raise SystemExit("short-circuit IR did not guard both right operands")
+precedence = subprocess.run(
+    [str(ROOT / "build/minic"), "--ir", str(ROOT / "tests/logical_precedence.mc")],
+    capture_output=True,
+    text=True,
+)
+if precedence.returncode != 0 or "return true" not in precedence.stdout:
+    raise SystemExit("logical operator precedence or constant folding is incorrect")
+print("short-circuit IR check passed")
