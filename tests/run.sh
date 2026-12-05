@@ -20,6 +20,8 @@ make -s
 [ "$(./build/minic --symbols tests/prototypes.mc | grep -c '^sum[[:space:]]')" -eq 1 ]
 ./build/minic --ast tests/prototypes.mc | grep -q '"body":null'
 ./build/minic --ast-dot tests/prototypes.mc | grep -q '^digraph AST'
+./build/minic --ir tests/conversions.mc | grep -q 'int_to_float'
+[ "$(./build/minic --asm tests/conversions.mc | grep -c '^ITOF R1$')" -ge 5 ]
 ./build/minic --ast-dot tests/valid.mc | grep -q '^digraph AST'
 if ./build/minic tests/invalid_semantic.mc >/dev/null 2>&1; then echo 'semantic error was accepted' >&2; exit 1; fi
 if ./build/minic tests/invalid_syntax.mc >/dev/null 2>&1; then echo 'syntax error was accepted' >&2; exit 1; fi

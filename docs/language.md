@@ -1,6 +1,6 @@
 # Mini-C Language: Initial Specification
 
-Status: draft for the first vertical slice.
+Status: current implemented subset.
 
 ## Goals and boundaries
 
@@ -50,15 +50,15 @@ Function calls are expressions. The expression-statement form permits calls; oth
 - Lookup searches the innermost scope outward. A declaration may not repeat a name in the same scope; an inner scope may shadow an outer name.
 - Function names share the global namespace with global variables. Function overloading is not supported.
 - Parameters are declared in the function's outermost body scope. Nested blocks create scopes.
-- `int`, `float`, and `bool` are distinct. No implicit conversions are allowed in version 0.
-- Arithmetic operators require numeric operands of the same type and produce that type. Unary `-` requires a numeric operand. Unary `!` and binary `&&`/`||` require `bool` operands and produce `bool`.
-- `<`, `<=`, `>`, and `>=` require matching numeric operands and produce `bool`. `==` and `!=` require matching operand types and produce `bool`.
+- `int`, `float`, and `bool` are distinct. An `int` value widens implicitly to `float`; narrowing `float` to `int` and numeric-to-`bool` conversions are not implicit.
+- Arithmetic operators require numeric operands. Mixed `int`/`float` operands are evaluated as `float`; otherwise the result keeps the common numeric type. Unary `-` requires a numeric operand. Unary `!` and binary `&&`/`||` require `bool` operands and produce `bool`.
+- `<`, `<=`, `>`, and `>=` accept numeric operands, promoting a mixed pair to `float`, and produce `bool`. `==` and `!=` accept matching types or mixed numeric types, with the same promotion rule, and produce `bool`.
 - `&&` and `||` evaluate left to right with short-circuit behavior: the right operand is skipped when the left operand determines the result.
 - `if` and `while` conditions must be `bool`.
-- Assignment and initialized declarations require an expression matching the declared/target type.
-- Calls require a previously declared function, matching argument count, and matching argument types. A function may be prototyped with `type name(parameters);`; recursive calls work inside a definition, and calls to later definitions require a prior prototype. Repeated compatible prototypes are allowed, while conflicting declarations and duplicate definitions are errors. Parameter names are required in prototypes.
-- Non-void functions must return a value of their declared type. `return` is only legal inside a function. All-path return analysis is deferred; the initial checker verifies each return's presence/type but may not prove control-flow completeness.
+- Assignment and initialized declarations require a compatible expression; `int` can initialize or be assigned to `float`.
+- Calls require a previously declared function, matching argument count, and compatible argument types; an `int` argument can be passed to a `float` parameter. A function may be prototyped with `type name(parameters);`; recursive calls work inside a definition, and calls to later definitions require a prior prototype. Repeated compatible prototypes are allowed, while conflicting declarations and duplicate definitions are errors. Parameter names are required in prototypes.
+- Non-void functions must return a compatible value; an `int` return expression can widen to `float`. `return` is only legal inside a function. All-path return analysis is deferred; the initial checker verifies each return's presence/type but may not prove control-flow completeness.
 
 ## Open decisions
 
-The remaining language decision is whether to add implicit `int` to `float` conversion. Keep the first vertical slice narrow until lexer, parser, AST, and source spans work end-to-end.
+The initial language decisions are now implemented. Pointers, arrays, structs, preprocessor directives, and standard library behavior remain out of scope unless added later.
