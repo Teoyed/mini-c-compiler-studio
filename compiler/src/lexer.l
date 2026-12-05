@@ -28,6 +28,9 @@ ID [A-Za-z_][A-Za-z0-9_]*
 {DIG}+                   { yylval.str=strdup(yytext); TOK(INT_LITERAL,"NUMBER") }
 {ID}                     { yylval.str=strdup(yytext); TOK(IDENT,"IDENT") }
 "=="                     TOK(EQ,"EQ")
+"!="                     TOK(NE,"NE")
+"<="                     TOK(LE,"LE")
+">="                     TOK(GE,"GE")
 "<"                      TOK(LT,"LT")
 ">"                      TOK(GT,"GT")
 "+"                      TOK(PLUS,"PLUS")

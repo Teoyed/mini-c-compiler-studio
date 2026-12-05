@@ -11,7 +11,7 @@ std::optional<std::string> constant(const NodePtr& n){
  auto l=constant(b->left),r=constant(b->right);if(!l||!r)return {};
  char*le=nullptr;char*re=nullptr;double a=std::strtod(l->c_str(),&le),v=std::strtod(r->c_str(),&re);
  if(!le||*le||!re||*re||(b->op=="/"&&v==0))return {};
- if(b->op=="==")return a==v?"true":"false";if(b->op=="<")return a<v?"true":"false";if(b->op==">")return a>v?"true":"false";
+ if(b->op=="==")return a==v?"true":"false";if(b->op=="!=")return a!=v?"true":"false";if(b->op=="<")return a<v?"true":"false";if(b->op=="<=")return a<=v?"true":"false";if(b->op==">")return a>v?"true":"false";if(b->op==">=")return a>=v?"true":"false";
  double z=b->op=="+"?a+v:b->op=="-"?a-v:b->op=="*"?a*v:b->op=="/"?a/v:std::nan("");if(std::isnan(z))return {};
  std::ostringstream s;s<<z;return s.str();
 }

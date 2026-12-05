@@ -8,6 +8,13 @@ make -s
 ./build/minic --symbols tests/valid.mc | grep -q 'sum[[:space:]]int[[:space:]]function[[:space:]]global'
 ./build/minic --ir tests/valid.mc | grep -q '^L[0-9][0-9]*:$'
 ./build/minic --asm tests/valid.mc | grep -q '^CALL sum$'
+./build/minic --asm tests/comparisons.mc | grep -q '^SETNE R1$'
+./build/minic --asm tests/comparisons.mc | grep -q '^SETLE R1$'
+./build/minic --asm tests/comparisons.mc | grep -q '^SETGE R1$'
+./build/minic --ir tests/comparisons.mc | grep -q '^notEqual = true$'
+./build/minic --tokens tests/comparisons.mc | grep -q 'NE[[:space:]]!=.*:'
+./build/minic --tokens tests/comparisons.mc | grep -q 'LE[[:space:]]<=.*:'
+./build/minic --tokens tests/comparisons.mc | grep -q 'GE[[:space:]]>=.*:'
 ./build/minic --ast-dot tests/valid.mc | grep -q '^digraph AST'
 if ./build/minic tests/invalid_semantic.mc >/dev/null 2>&1; then echo 'semantic error was accepted' >&2; exit 1; fi
 if ./build/minic tests/invalid_syntax.mc >/dev/null 2>&1; then echo 'syntax error was accepted' >&2; exit 1; fi

@@ -28,4 +28,4 @@ Build a CLI that accepts source text/file and returns tokens, parse status, and 
 
 ## Illustrative target instruction set
 
-The current `--asm` output uses a teaching ISA: `LOAD`, `STORE`, `ADD`, `SUB`, `MUL`, `DIV`, `CMP`, `SETEQ`, `SETLT`, `SETGT`, `JMP`, `JNZ`, `PARAM`, `CALL`, and `RET`. Arithmetic/comparison results are in `R1`; function return values are placed in `R0`; `CALL` consumes the most recent `PARAM` values. This output is descriptive and is not executable machine code.
+The current `--asm` output uses a teaching ISA: `LOAD`, `STORE`, `ADD`, `SUB`, `MUL`, `DIV`, `CMP`, `SETEQ`, `SETNE`, `SETLT`, `SETLE`, `SETGT`, `SETGE`, `JMP`, `JNZ`, `PARAM`, `CALL`, and `RET`. Arithmetic/comparison results are in `R1`; function return values are placed in `R0`; `CALL` consumes the most recent `PARAM` values. This output is descriptive and is not executable machine code.
