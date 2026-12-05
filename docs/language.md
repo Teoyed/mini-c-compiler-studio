@@ -17,7 +17,7 @@ Identifiers match `[A-Za-z_][A-Za-z0-9_]*`. Integer literals are decimal digit s
 ```ebnf
 program       = { external } ;
 external      = type identifier ( function_tail | [ "=" expression ] ";" ) ;
-function_tail = "(" [ parameters ] ")" block ;
+function_tail = "(" [ parameters ] ")" ( block | ";" ) ;
 parameters    = parameter { "," parameter } ;
 parameter     = type identifier ;
 type          = "int" | "float" | "bool" ;
@@ -56,9 +56,9 @@ Function calls are expressions. The expression-statement form permits calls; oth
 - `&&` and `||` evaluate left to right with short-circuit behavior: the right operand is skipped when the left operand determines the result.
 - `if` and `while` conditions must be `bool`.
 - Assignment and initialized declarations require an expression matching the declared/target type.
-- Calls require a declared function, matching argument count, and matching argument types. Calls to functions declared later are allowed only if a prior prototype is added; prototypes are not in the initial grammar, so declaration order applies.
+- Calls require a previously declared function, matching argument count, and matching argument types. A function may be prototyped with `type name(parameters);`; recursive calls work inside a definition, and calls to later definitions require a prior prototype. Repeated compatible prototypes are allowed, while conflicting declarations and duplicate definitions are errors. Parameter names are required in prototypes.
 - Non-void functions must return a value of their declared type. `return` is only legal inside a function. All-path return analysis is deferred; the initial checker verifies each return's presence/type but may not prove control-flow completeness.
 
 ## Open decisions
 
-Remaining language decisions are whether to add prototypes and implicit `int` to `float` conversion. Keep the first vertical slice narrow until lexer, parser, AST, and source spans work end-to-end.
+The remaining language decision is whether to add implicit `int` to `float` conversion. Keep the first vertical slice narrow until lexer, parser, AST, and source spans work end-to-end.

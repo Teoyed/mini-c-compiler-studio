@@ -58,5 +58,5 @@ struct Generator {
  }
 };
 }
-std::vector<std::string> generate_ir(const Program& p){Generator g;for(auto&i:p.items){if(auto f=std::dynamic_pointer_cast<Function>(i)){g.code.push_back(f->name+":");for(auto&c:f->body->items)g.stmt(c);}else g.stmt(i);}return g.code;}
+std::vector<std::string> generate_ir(const Program& p){Generator g;for(auto&i:p.items){if(auto f=std::dynamic_pointer_cast<Function>(i)){if(!f->body)continue;g.code.push_back(f->name+":");for(auto&c:f->body->items)g.stmt(c);}else g.stmt(i);}return g.code;}
 }

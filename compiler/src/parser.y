@@ -18,7 +18,7 @@ int parse_line=1, parse_column=1;
 %token EQ NE LT LE GT GE AND OR NOT PLUS MINUS STAR SLASH ASSIGN SEMI COMMA LPAREN RPAREN LBRACE RBRACE
 %type <str> type
 %type <node> external decl stmt expr primary
-%type <block> block block_items
+%type <block> block block_items function_body
 %type <function> function
 %type <str> params
 %type <args> arguments
@@ -40,8 +40,9 @@ external: decl { $$=$1; } | function { $$=$1; } | RETURN expr SEMI { $$=new Retu
 type: INT {$$=strdup("int");}|FLOAT{$$=strdup("float");}|BOOL{$$=strdup("bool");};
 decl: type IDENT SEMI {$$=new VarDecl($1,$2);LOC($$,@2);}
  | type IDENT ASSIGN expr SEMI {$$=new VarDecl($1,$2,NodePtr($4));LOC($$,@2);};
-function: type IDENT LPAREN RPAREN block {$$=new Function();$$->type=$1;$$->name=$2;$$->body=std::shared_ptr<Block>($5);}
- | type IDENT LPAREN params RPAREN block {$$=new Function();$$->type=$1;$$->name=$2;$$->body=std::shared_ptr<Block>($6);std::string p($4);size_t start=0;while(start<p.size()){size_t mid=p.find(':',start),end=p.find(';',mid);$$->params.push_back({p.substr(start,mid-start),p.substr(mid+1,end-mid-1)});start=end+1;}};
+function: type IDENT LPAREN RPAREN function_body {$$=new Function();$$->type=$1;$$->name=$2;$$->body=std::shared_ptr<Block>($5);LOC($$,@2);}
+ | type IDENT LPAREN params RPAREN function_body {$$=new Function();$$->type=$1;$$->name=$2;$$->body=std::shared_ptr<Block>($6);std::string p($4);size_t start=0;while(start<p.size()){size_t mid=p.find(':',start),end=p.find(';',mid);$$->params.push_back({p.substr(start,mid-start),p.substr(mid+1,end-mid-1)});start=end+1;}LOC($$,@2);};
+function_body: block {$$=$1;} | SEMI {$$=nullptr;};
 params: type IDENT { $$=strdup((std::string($1)+":"+$2+";").c_str()); } | params COMMA type IDENT { $$=strdup((std::string($1)+$3+":"+$4+";").c_str()); };
 block: LBRACE RBRACE {$$=new Block();}|LBRACE block_items RBRACE {$$=$2;};
 block_items: stmt {$$=new Block();$$->items.emplace_back($1);}|block_items stmt {$1->items.emplace_back($2);$$=$1;};

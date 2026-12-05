@@ -5,18 +5,19 @@ namespace minic {
 namespace {
 void collectSymbols(const NodePtr& n,const std::string& scope,std::vector<Symbol>& out,int& nextBlock,int& nextOffset){
  if(auto v=std::dynamic_pointer_cast<VarDecl>(n))out.push_back({v->name,v->type,"variable",scope,nextOffset++,{}});
- else if(auto f=std::dynamic_pointer_cast<Function>(n)){std::vector<std::string> ps;for(auto&p:f->params)ps.push_back(p.first);out.push_back({f->name,f->type,"function","global",-1,ps});std::string inner=f->name;for(auto&p:f->params)out.push_back({p.second,p.first,"parameter",inner,nextOffset++,{}});for(auto&c:f->body->items)collectSymbols(c,inner,out,nextBlock,nextOffset);}
+ else if(auto f=std::dynamic_pointer_cast<Function>(n)){std::vector<std::string> ps;for(auto&p:f->params)ps.push_back(p.first);out.push_back({f->name,f->type,"function","global",-1,ps});if(!f->body)return;std::string inner=f->name;for(auto&p:f->params)out.push_back({p.second,p.first,"parameter",inner,nextOffset++,{}});for(auto&c:f->body->items)collectSymbols(c,inner,out,nextBlock,nextOffset);}
  else if(auto b=std::dynamic_pointer_cast<Block>(n)){std::string child=scope+"/block"+std::to_string(nextBlock++);for(auto&c:b->items)collectSymbols(c,child,out,nextBlock,nextOffset);}
  else if(auto i=std::dynamic_pointer_cast<If>(n)){collectSymbols(i->thenBranch,scope,out,nextBlock,nextOffset);if(i->elseBranch)collectSymbols(i->elseBranch,scope,out,nextBlock,nextOffset);}
  else if(auto w=std::dynamic_pointer_cast<While>(n))collectSymbols(w->body,scope,out,nextBlock,nextOffset);
 }
 }
-std::vector<Symbol> build_symbols(const Program& p){std::vector<Symbol> out;int nextBlock=0,nextOffset=0;for(auto&item:p.items)collectSymbols(item,"global",out,nextBlock,nextOffset);return out;}
+std::vector<Symbol> build_symbols(const Program& p){std::vector<Symbol> collected;int nextBlock=0,nextOffset=0;for(auto&item:p.items)collectSymbols(item,"global",collected,nextBlock,nextOffset);std::vector<Symbol> out;std::unordered_map<std::string,size_t> functions;for(auto&symbol:collected){if(symbol.kind=="function"){auto found=functions.find(symbol.name);if(found==functions.end()){functions[symbol.name]=out.size();out.push_back(std::move(symbol));}else out[found->second].parameters=std::move(symbol.parameters);}else out.push_back(std::move(symbol));}return out;}
 namespace {
 using Scope=std::vector<std::unordered_set<std::string>>;
 using Types=std::vector<std::unordered_map<std::string,std::string>>;
 struct Signature{std::string result;std::vector<std::string> params;};
 using Functions=std::unordered_map<std::string,Signature>;
+bool sameSignature(const Signature& left,const Signature& right){return left.result==right.result&&left.params==right.params;}
 std::string located(const Node* n,const std::string& message){return n&&n->line>0?"at "+std::to_string(n->line)+":"+std::to_string(n->column)+": "+message:message;}
 bool exists(const Scope& s,const std::string& n){for(auto i=s.rbegin();i!=s.rend();++i)if(i->count(n))return true;return false;}
 std::string lookup(const Types& t,const std::string& n){for(auto i=t.rbegin();i!=t.rend();++i){auto f=i->find(n);if(f!=i->end())return f->second;}return {};}
@@ -38,5 +39,24 @@ void stmt(const NodePtr& n,Scope& s,Types& t,const Functions& f,const std::strin
  else if(auto x=std::dynamic_pointer_cast<While>(n)){if(expr(x->condition,s,t,f,d)!="bool")d.push_back(located(x.get(),"while condition must have type bool"));stmt(x->body,s,t,f,returnType,d);}
 }
 }
-std::vector<std::string> analyze(const Program& p){std::vector<std::string>d;Scope globals(1);Types types(1);Functions functions;for(auto& item:p.items)if(auto f=std::dynamic_pointer_cast<Function>(item)){Signature sig;sig.result=f->type;for(auto&a:f->params)sig.params.push_back(a.first);functions[f->name]=sig;}for(const auto& item:p.items){if(auto f=std::dynamic_pointer_cast<Function>(item)){if(globals[0].count(f->name))d.push_back("duplicate declaration '"+f->name+"'");globals[0].insert(f->name);types[0][f->name]=f->type;Scope local=globals;Types localTypes=types;local.emplace_back();localTypes.emplace_back();for(auto&param:f->params){if(local.back().count(param.second))d.push_back("duplicate declaration '"+param.second+"'");local.back().insert(param.second);localTypes.back()[param.second]=param.first;}for(auto& child:f->body->items)stmt(child,local,localTypes,functions,f->type,d);}else stmt(item,globals,types,functions,"",d);}return d;}
+std::vector<std::string> analyze(const Program& p){
+ std::vector<std::string>d;Scope globals(1);Types types(1);Functions functions;std::unordered_set<std::string> definitions;
+ for(const auto& item:p.items){
+  if(auto f=std::dynamic_pointer_cast<Function>(item)){
+   Signature signature;signature.result=f->type;for(auto&param:f->params)signature.params.push_back(param.first);
+   auto existing=functions.find(f->name);
+   if(existing==functions.end()){
+    if(globals[0].count(f->name))d.push_back(located(f.get(),"duplicate declaration '"+f->name+"'"));
+    else{globals[0].insert(f->name);types[0][f->name]=f->type;}
+    functions.emplace(f->name,signature);
+   }else if(!sameSignature(existing->second,signature))d.push_back(located(f.get(),"conflicting declaration of function '"+f->name+"'"));
+   if(!f->body){std::unordered_set<std::string> parameterNames;for(auto&param:f->params)if(!parameterNames.insert(param.second).second)d.push_back(located(f.get(),"duplicate parameter '"+param.second+"' in prototype '"+f->name+"'"));continue;}
+   if(!definitions.insert(f->name).second)d.push_back(located(f.get(),"duplicate definition of function '"+f->name+"'"));
+   Scope local=globals;Types localTypes=types;local.emplace_back();localTypes.emplace_back();
+   for(auto&param:f->params){if(local.back().count(param.second))d.push_back(located(f.get(),"duplicate parameter '"+param.second+"' in function '"+f->name+"'"));local.back().insert(param.second);localTypes.back()[param.second]=param.first;}
+   for(auto& child:f->body->items)stmt(child,local,localTypes,functions,f->type,d);
+  }else stmt(item,globals,types,functions,"",d);
+ }
+ return d;
+}
 }

@@ -27,6 +27,13 @@ CASES = [
     ("bool main(){bool a=true;bool b=false;return a&& !b || b;}", 0),
     ("bool main(){return true || false && false;}", 0),
     ("int main(){return !1;}", 1),
+    ("int f(int a); int f(int b); int main(){return f(1);} int f(int x){return x;}", 0),
+    ("int fact(int n){if(n==0)return 1;return n*fact(n-1);} int main(){return fact(3);}", 0),
+    ("int main(){return later(1);} int later(int value){return value;}", 1),
+    ("int f(int a); float f(int a){return 1.0;} int main(){return 0;}", 1),
+    ("int f(int a); int f(float a){return 1;} int main(){return 0;}", 1),
+    ("int f(int a){return a;} int f(int b){return b;}", 1),
+    ("int f(int a, bool a); int main(){return 0;}", 1),
     ("int f(int a){return a;} int main(){return f();}", 1),
     ("int f(int a){return a;} int main(){return f(true);}", 1),
     ("int main(){return true;}", 1),
@@ -75,3 +82,12 @@ precedence = subprocess.run(
 if precedence.returncode != 0 or "return true" not in precedence.stdout:
     raise SystemExit("logical operator precedence or constant folding is incorrect")
 print("short-circuit IR check passed")
+
+prototype_ir = subprocess.run(
+    [str(ROOT / "build/minic"), "--ir", str(ROOT / "tests/prototypes.mc")],
+    capture_output=True,
+    text=True,
+    check=True,
+).stdout
+if prototype_ir.count("sum:") != 1:
+    raise SystemExit("prototype unexpectedly generated a function body")
