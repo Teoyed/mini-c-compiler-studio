@@ -4,7 +4,7 @@
 #include <vector>
 
 namespace minic {
-struct Node { virtual ~Node() = default; virtual std::string json() const = 0; };
+struct Node { int line=0,column=0; virtual ~Node() = default; virtual std::string json() const = 0; };
 using NodePtr = std::shared_ptr<Node>;
 struct Expr : Node {};
 struct Stmt : Node {};

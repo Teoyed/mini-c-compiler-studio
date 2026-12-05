@@ -5,7 +5,7 @@
 #include "parser.hpp"
 #include <cstring>
 #include <iostream>
-#define YY_USER_ACTION { yylloc_line=minic::line_num; yylloc_col=minic::column_num; minic::column_num += yyleng; }
+#define YY_USER_ACTION { yylloc_line=minic::line_num; yylloc_col=minic::column_num; yylloc.first_line=yylloc.last_line=yylloc_line; yylloc.first_column=yylloc_col; yylloc.last_column=yylloc_col+yyleng-1; minic::column_num += yyleng; }
 static int yylloc_line=1, yylloc_col=1;
 extern int parse_line, parse_column;
 #define TOK(tok, label) { minic::tokens.push_back({label, yytext, yylloc_line, yylloc_col}); parse_line=yylloc_line; parse_column=yylloc_col; return tok; }

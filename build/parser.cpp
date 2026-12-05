@@ -56,7 +56,7 @@
 #define YYPURE 0
 
 /* Using locations.  */
-#define YYLSP_NEEDED 0
+#define YYLSP_NEEDED 1
 
 
 
@@ -139,6 +139,7 @@
 #include <string>
 #include <cstring>
 using namespace minic;
+#define LOC(node, loc) do { (node)->line=(loc).first_line; (node)->column=(loc).first_column; } while(0)
 int yylex(void);
 void yyerror(const char* message);
 int parse_line=1, parse_column=1;
@@ -164,23 +165,35 @@ int parse_line=1, parse_column=1;
 
 #if ! defined YYSTYPE && ! defined YYSTYPE_IS_DECLARED
 typedef union YYSTYPE
-#line 13 "compiler/src/parser.y"
+#line 14 "compiler/src/parser.y"
 { char* str; minic::Node* node; minic::Block* block; minic::Function* function; std::vector<minic::NodePtr>* args; }
 /* Line 193 of yacc.c.  */
-#line 171 "build/parser.cpp"
+#line 172 "build/parser.cpp"
 	YYSTYPE;
 # define yystype YYSTYPE /* obsolescent; will be withdrawn */
 # define YYSTYPE_IS_DECLARED 1
 # define YYSTYPE_IS_TRIVIAL 1
 #endif
 
+#if ! defined YYLTYPE && ! defined YYLTYPE_IS_DECLARED
+typedef struct YYLTYPE
+{
+  int first_line;
+  int first_column;
+  int last_line;
+  int last_column;
+} YYLTYPE;
+# define yyltype YYLTYPE /* obsolescent; will be withdrawn */
+# define YYLTYPE_IS_DECLARED 1
+# define YYLTYPE_IS_TRIVIAL 1
+#endif
 
 
 /* Copy the second part of user declarations.  */
 
 
 /* Line 216 of yacc.c.  */
-#line 184 "build/parser.cpp"
+#line 197 "build/parser.cpp"
 
 #ifdef short
 # undef short
@@ -338,14 +351,16 @@ void free (void *); /* INFRINGES ON USER NAME SPACE */
 
 #if (! defined yyoverflow \
      && (! defined __cplusplus \
-	 || (defined YYSTYPE_IS_TRIVIAL && YYSTYPE_IS_TRIVIAL)))
+	 || (defined YYLTYPE_IS_TRIVIAL && YYLTYPE_IS_TRIVIAL \
+	     && defined YYSTYPE_IS_TRIVIAL && YYSTYPE_IS_TRIVIAL)))
 
 /* A type that is properly aligned for any stack member.  */
 union yyalloc
 {
   yytype_int16 yyss;
   YYSTYPE yyvs;
-  };
+    YYLTYPE yyls;
+};
 
 /* The size of the maximum gap between one aligned stack and the next.  */
 # define YYSTACK_GAP_MAXIMUM (sizeof (union yyalloc) - 1)
@@ -353,8 +368,8 @@ union yyalloc
 /* The size of an array large to enough to hold all stacks, each with
    N elements.  */
 # define YYSTACK_BYTES(N) \
-     ((N) * (sizeof (yytype_int16) + sizeof (YYSTYPE)) \
-      + YYSTACK_GAP_MAXIMUM)
+     ((N) * (sizeof (yytype_int16) + sizeof (YYSTYPE) + sizeof (YYLTYPE)) \
+      + 2 * YYSTACK_GAP_MAXIMUM)
 
 /* Copy COUNT objects from FROM to TO.  The source and destination do
    not overlap.  */
@@ -484,11 +499,11 @@ static const yytype_int8 yyrhs[] =
 /* YYRLINE[YYN] -- source line where rule number YYN was defined.  */
 static const yytype_uint8 yyrline[] =
 {
-       0,    31,    31,    32,    34,    34,    34,    34,    35,    35,
-      35,    36,    37,    38,    39,    40,    40,    41,    41,    42,
-      42,    43,    43,    43,    43,    43,    43,    43,    43,    43,
-      44,    44,    44,    44,    44,    44,    44,    44,    44,    45,
-      45,    45,    45,    45,    45,    45,    46,    46
+       0,    33,    33,    34,    36,    36,    36,    36,    37,    37,
+      37,    38,    39,    40,    41,    42,    42,    43,    43,    44,
+      44,    45,    45,    45,    45,    45,    45,    45,    45,    45,
+      46,    46,    46,    46,    46,    46,    46,    46,    46,    47,
+      47,    47,    47,    47,    47,    47,    48,    48
 };
 #endif
 
@@ -778,7 +793,7 @@ do {									  \
     {									  \
       YYFPRINTF (stderr, "%s ", Title);					  \
       yy_symbol_print (stderr,						  \
-		  Type, Value); \
+		  Type, Value, Location); \
       YYFPRINTF (stderr, "\n");						  \
     }									  \
 } while (YYID (0))
@@ -792,17 +807,19 @@ do {									  \
 #if (defined __STDC__ || defined __C99__FUNC__ \
      || defined __cplusplus || defined _MSC_VER)
 static void
-yy_symbol_value_print (FILE *yyoutput, int yytype, YYSTYPE const * const yyvaluep)
+yy_symbol_value_print (FILE *yyoutput, int yytype, YYSTYPE const * const yyvaluep, YYLTYPE const * const yylocationp)
 #else
 static void
-yy_symbol_value_print (yyoutput, yytype, yyvaluep)
+yy_symbol_value_print (yyoutput, yytype, yyvaluep, yylocationp)
     FILE *yyoutput;
     int yytype;
     YYSTYPE const * const yyvaluep;
+    YYLTYPE const * const yylocationp;
 #endif
 {
   if (!yyvaluep)
     return;
+  YYUSE (yylocationp);
 # ifdef YYPRINT
   if (yytype < YYNTOKENS)
     YYPRINT (yyoutput, yytoknum[yytype], *yyvaluep);
@@ -824,13 +841,14 @@ yy_symbol_value_print (yyoutput, yytype, yyvaluep)
 #if (defined __STDC__ || defined __C99__FUNC__ \
      || defined __cplusplus || defined _MSC_VER)
 static void
-yy_symbol_print (FILE *yyoutput, int yytype, YYSTYPE const * const yyvaluep)
+yy_symbol_print (FILE *yyoutput, int yytype, YYSTYPE const * const yyvaluep, YYLTYPE const * const yylocationp)
 #else
 static void
-yy_symbol_print (yyoutput, yytype, yyvaluep)
+yy_symbol_print (yyoutput, yytype, yyvaluep, yylocationp)
     FILE *yyoutput;
     int yytype;
     YYSTYPE const * const yyvaluep;
+    YYLTYPE const * const yylocationp;
 #endif
 {
   if (yytype < YYNTOKENS)
@@ -838,7 +856,9 @@ yy_symbol_print (yyoutput, yytype, yyvaluep)
   else
     YYFPRINTF (yyoutput, "nterm %s (", yytname[yytype]);
 
-  yy_symbol_value_print (yyoutput, yytype, yyvaluep);
+  YY_LOCATION_PRINT (yyoutput, *yylocationp);
+  YYFPRINTF (yyoutput, ": ");
+  yy_symbol_value_print (yyoutput, yytype, yyvaluep, yylocationp);
   YYFPRINTF (yyoutput, ")");
 }
 
@@ -878,11 +898,12 @@ do {								\
 #if (defined __STDC__ || defined __C99__FUNC__ \
      || defined __cplusplus || defined _MSC_VER)
 static void
-yy_reduce_print (YYSTYPE *yyvsp, int yyrule)
+yy_reduce_print (YYSTYPE *yyvsp, YYLTYPE *yylsp, int yyrule)
 #else
 static void
-yy_reduce_print (yyvsp, yyrule)
+yy_reduce_print (yyvsp, yylsp, yyrule)
     YYSTYPE *yyvsp;
+    YYLTYPE *yylsp;
     int yyrule;
 #endif
 {
@@ -897,7 +918,7 @@ yy_reduce_print (yyvsp, yyrule)
       fprintf (stderr, "   $%d = ", yyi + 1);
       yy_symbol_print (stderr, yyrhs[yyprhs[yyrule] + yyi],
 		       &(yyvsp[(yyi + 1) - (yynrhs)])
-		       		       );
+		       , &(yylsp[(yyi + 1) - (yynrhs)])		       );
       fprintf (stderr, "\n");
     }
 }
@@ -905,7 +926,7 @@ yy_reduce_print (yyvsp, yyrule)
 # define YY_REDUCE_PRINT(Rule)		\
 do {					\
   if (yydebug)				\
-    yy_reduce_print (yyvsp, Rule); \
+    yy_reduce_print (yyvsp, yylsp, Rule); \
 } while (YYID (0))
 
 /* Nonzero means print parse trace.  It is left uninitialized so that
@@ -1156,16 +1177,18 @@ yysyntax_error (char *yyresult, int yystate, int yychar)
 #if (defined __STDC__ || defined __C99__FUNC__ \
      || defined __cplusplus || defined _MSC_VER)
 static void
-yydestruct (const char *yymsg, int yytype, YYSTYPE *yyvaluep)
+yydestruct (const char *yymsg, int yytype, YYSTYPE *yyvaluep, YYLTYPE *yylocationp)
 #else
 static void
-yydestruct (yymsg, yytype, yyvaluep)
+yydestruct (yymsg, yytype, yyvaluep, yylocationp)
     const char *yymsg;
     int yytype;
     YYSTYPE *yyvaluep;
+    YYLTYPE *yylocationp;
 #endif
 {
   YYUSE (yyvaluep);
+  YYUSE (yylocationp);
 
   if (!yymsg)
     yymsg = "Deleting";
@@ -1206,6 +1229,8 @@ YYSTYPE yylval;
 
 /* Number of syntax errors so far.  */
 int yynerrs;
+/* Location data for the look-ahead symbol.  */
+YYLTYPE yylloc;
 
 
 
@@ -1268,16 +1293,21 @@ yyparse ()
   YYSTYPE *yyvs = yyvsa;
   YYSTYPE *yyvsp;
 
+  /* The location stack.  */
+  YYLTYPE yylsa[YYINITDEPTH];
+  YYLTYPE *yyls = yylsa;
+  YYLTYPE *yylsp;
+  /* The locations where the error started and ended.  */
+  YYLTYPE yyerror_range[2];
 
-
-#define YYPOPSTACK(N)   (yyvsp -= (N), yyssp -= (N))
+#define YYPOPSTACK(N)   (yyvsp -= (N), yyssp -= (N), yylsp -= (N))
 
   YYSIZE_T yystacksize = YYINITDEPTH;
 
   /* The variables used to return semantic value and location from the
      action routines.  */
   YYSTYPE yyval;
-
+  YYLTYPE yyloc;
 
   /* The number of symbols on the RHS of the reduced rule.
      Keep to zero when no symbol should be popped.  */
@@ -1297,6 +1327,12 @@ yyparse ()
 
   yyssp = yyss;
   yyvsp = yyvs;
+  yylsp = yyls;
+#if defined YYLTYPE_IS_TRIVIAL && YYLTYPE_IS_TRIVIAL
+  /* Initialize the default location before parsing starts.  */
+  yylloc.first_line   = yylloc.last_line   = 1;
+  yylloc.first_column = yylloc.last_column = 0;
+#endif
 
   goto yysetstate;
 
@@ -1323,7 +1359,7 @@ yyparse ()
 	   memory.  */
 	YYSTYPE *yyvs1 = yyvs;
 	yytype_int16 *yyss1 = yyss;
-
+	YYLTYPE *yyls1 = yyls;
 
 	/* Each stack pointer address is followed by the size of the
 	   data in use in that stack, in bytes.  This used to be a
@@ -1332,9 +1368,9 @@ yyparse ()
 	yyoverflow (YY_("memory exhausted"),
 		    &yyss1, yysize * sizeof (*yyssp),
 		    &yyvs1, yysize * sizeof (*yyvsp),
-
+		    &yyls1, yysize * sizeof (*yylsp),
 		    &yystacksize);
-
+	yyls = yyls1;
 	yyss = yyss1;
 	yyvs = yyvs1;
       }
@@ -1357,7 +1393,7 @@ yyparse ()
 	  goto yyexhaustedlab;
 	YYSTACK_RELOCATE (yyss);
 	YYSTACK_RELOCATE (yyvs);
-
+	YYSTACK_RELOCATE (yyls);
 #  undef YYSTACK_RELOCATE
 	if (yyss1 != yyssa)
 	  YYSTACK_FREE (yyss1);
@@ -1367,7 +1403,7 @@ yyparse ()
 
       yyssp = yyss + yysize - 1;
       yyvsp = yyvs + yysize - 1;
-
+      yylsp = yyls + yysize - 1;
 
       YYDPRINTF ((stderr, "Stack size increased to %lu\n",
 		  (unsigned long int) yystacksize));
@@ -1444,7 +1480,7 @@ yybackup:
 
   yystate = yyn;
   *++yyvsp = yylval;
-
+  *++yylsp = yylloc;
   goto yynewstate;
 
 
@@ -1475,243 +1511,244 @@ yyreduce:
      GCC warning that YYVAL may be used uninitialized.  */
   yyval = yyvsp[1-yylen];
 
-
+  /* Default location.  */
+  YYLLOC_DEFAULT (yyloc, (yylsp - yylen), yylen);
   YY_REDUCE_PRINT (yyn);
   switch (yyn)
     {
         case 2:
-#line 31 "compiler/src/parser.y"
+#line 33 "compiler/src/parser.y"
     { root=std::make_shared<Program>(); ;}
     break;
 
   case 3:
-#line 32 "compiler/src/parser.y"
+#line 34 "compiler/src/parser.y"
     { root->items.emplace_back((yyvsp[(2) - (2)].node)); ;}
     break;
 
   case 4:
-#line 34 "compiler/src/parser.y"
+#line 36 "compiler/src/parser.y"
     { (yyval.node)=(yyvsp[(1) - (1)].node); ;}
     break;
 
   case 5:
-#line 34 "compiler/src/parser.y"
+#line 36 "compiler/src/parser.y"
     { (yyval.node)=(yyvsp[(1) - (1)].function); ;}
     break;
 
   case 6:
-#line 34 "compiler/src/parser.y"
+#line 36 "compiler/src/parser.y"
     { (yyval.node)=new Return(NodePtr((yyvsp[(2) - (3)].node))); ;}
     break;
 
   case 7:
-#line 34 "compiler/src/parser.y"
+#line 36 "compiler/src/parser.y"
     { (yyval.node)=new Return(); ;}
     break;
 
   case 8:
-#line 35 "compiler/src/parser.y"
+#line 37 "compiler/src/parser.y"
     {(yyval.str)=strdup("int");;}
     break;
 
   case 9:
-#line 35 "compiler/src/parser.y"
+#line 37 "compiler/src/parser.y"
     {(yyval.str)=strdup("float");;}
     break;
 
   case 10:
-#line 35 "compiler/src/parser.y"
+#line 37 "compiler/src/parser.y"
     {(yyval.str)=strdup("bool");;}
     break;
 
   case 11:
-#line 36 "compiler/src/parser.y"
-    {(yyval.node)=new VarDecl((yyvsp[(1) - (3)].str),(yyvsp[(2) - (3)].str));;}
+#line 38 "compiler/src/parser.y"
+    {(yyval.node)=new VarDecl((yyvsp[(1) - (3)].str),(yyvsp[(2) - (3)].str));LOC((yyval.node),(yylsp[(2) - (3)]));;}
     break;
 
   case 12:
-#line 37 "compiler/src/parser.y"
-    {(yyval.node)=new VarDecl((yyvsp[(1) - (5)].str),(yyvsp[(2) - (5)].str),NodePtr((yyvsp[(4) - (5)].node)));;}
+#line 39 "compiler/src/parser.y"
+    {(yyval.node)=new VarDecl((yyvsp[(1) - (5)].str),(yyvsp[(2) - (5)].str),NodePtr((yyvsp[(4) - (5)].node)));LOC((yyval.node),(yylsp[(2) - (5)]));;}
     break;
 
   case 13:
-#line 38 "compiler/src/parser.y"
+#line 40 "compiler/src/parser.y"
     {(yyval.function)=new Function();(yyval.function)->type=(yyvsp[(1) - (5)].str);(yyval.function)->name=(yyvsp[(2) - (5)].str);(yyval.function)->body=std::shared_ptr<Block>((yyvsp[(5) - (5)].block));;}
     break;
 
   case 14:
-#line 39 "compiler/src/parser.y"
+#line 41 "compiler/src/parser.y"
     {(yyval.function)=new Function();(yyval.function)->type=(yyvsp[(1) - (6)].str);(yyval.function)->name=(yyvsp[(2) - (6)].str);(yyval.function)->body=std::shared_ptr<Block>((yyvsp[(6) - (6)].block));std::string p((yyvsp[(4) - (6)].str));size_t start=0;while(start<p.size()){size_t mid=p.find(':',start),end=p.find(';',mid);(yyval.function)->params.push_back({p.substr(start,mid-start),p.substr(mid+1,end-mid-1)});start=end+1;};}
     break;
 
   case 15:
-#line 40 "compiler/src/parser.y"
+#line 42 "compiler/src/parser.y"
     { (yyval.str)=strdup((std::string((yyvsp[(1) - (2)].str))+":"+(yyvsp[(2) - (2)].str)+";").c_str()); ;}
     break;
 
   case 16:
-#line 40 "compiler/src/parser.y"
+#line 42 "compiler/src/parser.y"
     { (yyval.str)=strdup((std::string((yyvsp[(1) - (4)].str))+(yyvsp[(3) - (4)].str)+":"+(yyvsp[(4) - (4)].str)+";").c_str()); ;}
     break;
 
   case 17:
-#line 41 "compiler/src/parser.y"
+#line 43 "compiler/src/parser.y"
     {(yyval.block)=new Block();;}
     break;
 
   case 18:
-#line 41 "compiler/src/parser.y"
+#line 43 "compiler/src/parser.y"
     {(yyval.block)=(yyvsp[(2) - (3)].block);;}
     break;
 
   case 19:
-#line 42 "compiler/src/parser.y"
+#line 44 "compiler/src/parser.y"
     {(yyval.block)=new Block();(yyval.block)->items.emplace_back((yyvsp[(1) - (1)].node));;}
     break;
 
   case 20:
-#line 42 "compiler/src/parser.y"
+#line 44 "compiler/src/parser.y"
     {(yyvsp[(1) - (2)].block)->items.emplace_back((yyvsp[(2) - (2)].node));(yyval.block)=(yyvsp[(1) - (2)].block);;}
     break;
 
   case 21:
-#line 43 "compiler/src/parser.y"
+#line 45 "compiler/src/parser.y"
     {(yyval.node)=(yyvsp[(1) - (1)].node);;}
     break;
 
   case 22:
-#line 43 "compiler/src/parser.y"
+#line 45 "compiler/src/parser.y"
     {(yyval.node)=(yyvsp[(1) - (1)].block);;}
     break;
 
   case 23:
-#line 43 "compiler/src/parser.y"
-    {(yyval.node)=new Assign((yyvsp[(1) - (4)].str),NodePtr((yyvsp[(3) - (4)].node)));;}
+#line 45 "compiler/src/parser.y"
+    {(yyval.node)=new Assign((yyvsp[(1) - (4)].str),NodePtr((yyvsp[(3) - (4)].node)));LOC((yyval.node),(yylsp[(1) - (4)]));;}
     break;
 
   case 24:
-#line 43 "compiler/src/parser.y"
-    {(yyval.node)=new Return(NodePtr((yyvsp[(2) - (3)].node)));;}
+#line 45 "compiler/src/parser.y"
+    {(yyval.node)=new Return(NodePtr((yyvsp[(2) - (3)].node)));LOC((yyval.node),(yylsp[(1) - (3)]));;}
     break;
 
   case 25:
-#line 43 "compiler/src/parser.y"
-    {(yyval.node)=new Return();;}
+#line 45 "compiler/src/parser.y"
+    {(yyval.node)=new Return();LOC((yyval.node),(yylsp[(1) - (2)]));;}
     break;
 
   case 26:
-#line 43 "compiler/src/parser.y"
-    {(yyval.node)=new If(NodePtr((yyvsp[(3) - (5)].node)),NodePtr((yyvsp[(5) - (5)].node)));;}
+#line 45 "compiler/src/parser.y"
+    {(yyval.node)=new If(NodePtr((yyvsp[(3) - (5)].node)),NodePtr((yyvsp[(5) - (5)].node)));LOC((yyval.node),(yylsp[(1) - (5)]));;}
     break;
 
   case 27:
-#line 43 "compiler/src/parser.y"
-    {(yyval.node)=new If(NodePtr((yyvsp[(3) - (7)].node)),NodePtr((yyvsp[(5) - (7)].node)),NodePtr((yyvsp[(7) - (7)].node)));;}
+#line 45 "compiler/src/parser.y"
+    {(yyval.node)=new If(NodePtr((yyvsp[(3) - (7)].node)),NodePtr((yyvsp[(5) - (7)].node)),NodePtr((yyvsp[(7) - (7)].node)));LOC((yyval.node),(yylsp[(1) - (7)]));;}
     break;
 
   case 28:
-#line 43 "compiler/src/parser.y"
-    {(yyval.node)=new While(NodePtr((yyvsp[(3) - (5)].node)),NodePtr((yyvsp[(5) - (5)].node)));;}
+#line 45 "compiler/src/parser.y"
+    {(yyval.node)=new While(NodePtr((yyvsp[(3) - (5)].node)),NodePtr((yyvsp[(5) - (5)].node)));LOC((yyval.node),(yylsp[(1) - (5)]));;}
     break;
 
   case 29:
-#line 43 "compiler/src/parser.y"
+#line 45 "compiler/src/parser.y"
     {(yyval.node)=new ExprStmt(NodePtr((yyvsp[(1) - (2)].node)));;}
     break;
 
   case 30:
-#line 44 "compiler/src/parser.y"
-    {(yyval.node)=new Binary("+",NodePtr((yyvsp[(1) - (3)].node)),NodePtr((yyvsp[(3) - (3)].node)));;}
+#line 46 "compiler/src/parser.y"
+    {(yyval.node)=new Binary("+",NodePtr((yyvsp[(1) - (3)].node)),NodePtr((yyvsp[(3) - (3)].node)));LOC((yyval.node),(yylsp[(2) - (3)]));;}
     break;
 
   case 31:
-#line 44 "compiler/src/parser.y"
-    {(yyval.node)=new Binary("-",NodePtr((yyvsp[(1) - (3)].node)),NodePtr((yyvsp[(3) - (3)].node)));;}
+#line 46 "compiler/src/parser.y"
+    {(yyval.node)=new Binary("-",NodePtr((yyvsp[(1) - (3)].node)),NodePtr((yyvsp[(3) - (3)].node)));LOC((yyval.node),(yylsp[(2) - (3)]));;}
     break;
 
   case 32:
-#line 44 "compiler/src/parser.y"
-    {(yyval.node)=new Binary("*",NodePtr((yyvsp[(1) - (3)].node)),NodePtr((yyvsp[(3) - (3)].node)));;}
+#line 46 "compiler/src/parser.y"
+    {(yyval.node)=new Binary("*",NodePtr((yyvsp[(1) - (3)].node)),NodePtr((yyvsp[(3) - (3)].node)));LOC((yyval.node),(yylsp[(2) - (3)]));;}
     break;
 
   case 33:
-#line 44 "compiler/src/parser.y"
-    {(yyval.node)=new Binary("/",NodePtr((yyvsp[(1) - (3)].node)),NodePtr((yyvsp[(3) - (3)].node)));;}
+#line 46 "compiler/src/parser.y"
+    {(yyval.node)=new Binary("/",NodePtr((yyvsp[(1) - (3)].node)),NodePtr((yyvsp[(3) - (3)].node)));LOC((yyval.node),(yylsp[(2) - (3)]));;}
     break;
 
   case 34:
-#line 44 "compiler/src/parser.y"
-    {(yyval.node)=new Binary("==",NodePtr((yyvsp[(1) - (3)].node)),NodePtr((yyvsp[(3) - (3)].node)));;}
+#line 46 "compiler/src/parser.y"
+    {(yyval.node)=new Binary("==",NodePtr((yyvsp[(1) - (3)].node)),NodePtr((yyvsp[(3) - (3)].node)));LOC((yyval.node),(yylsp[(2) - (3)]));;}
     break;
 
   case 35:
-#line 44 "compiler/src/parser.y"
-    {(yyval.node)=new Binary("<",NodePtr((yyvsp[(1) - (3)].node)),NodePtr((yyvsp[(3) - (3)].node)));;}
+#line 46 "compiler/src/parser.y"
+    {(yyval.node)=new Binary("<",NodePtr((yyvsp[(1) - (3)].node)),NodePtr((yyvsp[(3) - (3)].node)));LOC((yyval.node),(yylsp[(2) - (3)]));;}
     break;
 
   case 36:
-#line 44 "compiler/src/parser.y"
-    {(yyval.node)=new Binary(">",NodePtr((yyvsp[(1) - (3)].node)),NodePtr((yyvsp[(3) - (3)].node)));;}
+#line 46 "compiler/src/parser.y"
+    {(yyval.node)=new Binary(">",NodePtr((yyvsp[(1) - (3)].node)),NodePtr((yyvsp[(3) - (3)].node)));LOC((yyval.node),(yylsp[(2) - (3)]));;}
     break;
 
   case 37:
-#line 44 "compiler/src/parser.y"
-    {(yyval.node)=new Binary("unary-",NodePtr(new Literal("0")),NodePtr((yyvsp[(2) - (2)].node)));;}
+#line 46 "compiler/src/parser.y"
+    {(yyval.node)=new Binary("unary-",NodePtr(new Literal("0")),NodePtr((yyvsp[(2) - (2)].node)));LOC((yyval.node),(yylsp[(1) - (2)]));;}
     break;
 
   case 38:
-#line 44 "compiler/src/parser.y"
+#line 46 "compiler/src/parser.y"
     {(yyval.node)=(yyvsp[(1) - (1)].node);;}
     break;
 
   case 39:
-#line 45 "compiler/src/parser.y"
-    {(yyval.node)=new Identifier((yyvsp[(1) - (1)].str));;}
+#line 47 "compiler/src/parser.y"
+    {(yyval.node)=new Identifier((yyvsp[(1) - (1)].str));LOC((yyval.node),(yylsp[(1) - (1)]));;}
     break;
 
   case 40:
-#line 45 "compiler/src/parser.y"
-    {(yyval.node)=new Call((yyvsp[(1) - (3)].str));;}
+#line 47 "compiler/src/parser.y"
+    {(yyval.node)=new Call((yyvsp[(1) - (3)].str));LOC((yyval.node),(yylsp[(1) - (3)]));;}
     break;
 
   case 41:
-#line 45 "compiler/src/parser.y"
-    {auto c=new Call((yyvsp[(1) - (4)].str));for(auto& a:*(yyvsp[(3) - (4)].args))c->args.push_back(a);delete (yyvsp[(3) - (4)].args);(yyval.node)=c;;}
+#line 47 "compiler/src/parser.y"
+    {auto c=new Call((yyvsp[(1) - (4)].str));for(auto& a:*(yyvsp[(3) - (4)].args))c->args.push_back(a);delete (yyvsp[(3) - (4)].args);(yyval.node)=c;LOC((yyval.node),(yylsp[(1) - (4)]));;}
     break;
 
   case 42:
-#line 45 "compiler/src/parser.y"
-    {(yyval.node)=new Literal((yyvsp[(1) - (1)].str));;}
+#line 47 "compiler/src/parser.y"
+    {(yyval.node)=new Literal((yyvsp[(1) - (1)].str));LOC((yyval.node),(yylsp[(1) - (1)]));;}
     break;
 
   case 43:
-#line 45 "compiler/src/parser.y"
-    {(yyval.node)=new Literal((yyvsp[(1) - (1)].str));;}
+#line 47 "compiler/src/parser.y"
+    {(yyval.node)=new Literal((yyvsp[(1) - (1)].str));LOC((yyval.node),(yylsp[(1) - (1)]));;}
     break;
 
   case 44:
-#line 45 "compiler/src/parser.y"
-    {(yyval.node)=new Literal((yyvsp[(1) - (1)].str));;}
+#line 47 "compiler/src/parser.y"
+    {(yyval.node)=new Literal((yyvsp[(1) - (1)].str));LOC((yyval.node),(yylsp[(1) - (1)]));;}
     break;
 
   case 45:
-#line 45 "compiler/src/parser.y"
+#line 47 "compiler/src/parser.y"
     {(yyval.node)=(yyvsp[(2) - (3)].node);;}
     break;
 
   case 46:
-#line 46 "compiler/src/parser.y"
+#line 48 "compiler/src/parser.y"
     { (yyval.args)=new std::vector<NodePtr>();(yyval.args)->push_back(NodePtr((yyvsp[(1) - (1)].node))); ;}
     break;
 
   case 47:
-#line 46 "compiler/src/parser.y"
+#line 48 "compiler/src/parser.y"
     {(yyvsp[(1) - (3)].args)->push_back(NodePtr((yyvsp[(3) - (3)].node)));(yyval.args)=(yyvsp[(1) - (3)].args);;}
     break;
 
 
 /* Line 1267 of yacc.c.  */
-#line 1715 "build/parser.cpp"
+#line 1752 "build/parser.cpp"
       default: break;
     }
   YY_SYMBOL_PRINT ("-> $$ =", yyr1[yyn], &yyval, &yyloc);
@@ -1721,7 +1758,7 @@ yyreduce:
   YY_STACK_PRINT (yyss, yyssp);
 
   *++yyvsp = yyval;
-
+  *++yylsp = yyloc;
 
   /* Now `shift' the result of the reduction.  Determine what state
      that goes to, based on the state we popped back to and the rule
@@ -1783,7 +1820,7 @@ yyerrlab:
 #endif
     }
 
-
+  yyerror_range[0] = yylloc;
 
   if (yyerrstatus == 3)
     {
@@ -1799,7 +1836,7 @@ yyerrlab:
       else
 	{
 	  yydestruct ("Error: discarding",
-		      yytoken, &yylval);
+		      yytoken, &yylval, &yylloc);
 	  yychar = YYEMPTY;
 	}
     }
@@ -1820,6 +1857,7 @@ yyerrorlab:
   if (/*CONSTCOND*/ 0)
      goto yyerrorlab;
 
+  yyerror_range[0] = yylsp[1-yylen];
   /* Do not reclaim the symbols of the rule which action triggered
      this YYERROR.  */
   YYPOPSTACK (yylen);
@@ -1853,9 +1891,9 @@ yyerrlab1:
       if (yyssp == yyss)
 	YYABORT;
 
-
+      yyerror_range[0] = *yylsp;
       yydestruct ("Error: popping",
-		  yystos[yystate], yyvsp);
+		  yystos[yystate], yyvsp, yylsp);
       YYPOPSTACK (1);
       yystate = *yyssp;
       YY_STACK_PRINT (yyss, yyssp);
@@ -1866,6 +1904,11 @@ yyerrlab1:
 
   *++yyvsp = yylval;
 
+  yyerror_range[1] = yylloc;
+  /* Using YYLLOC is tempting, but would change the location of
+     the look-ahead.  YYLOC is available though.  */
+  YYLLOC_DEFAULT (yyloc, (yyerror_range - 1), 2);
+  *++yylsp = yyloc;
 
   /* Shift the error token.  */
   YY_SYMBOL_PRINT ("Shifting", yystos[yyn], yyvsp, yylsp);
@@ -1901,7 +1944,7 @@ yyexhaustedlab:
 yyreturn:
   if (yychar != YYEOF && yychar != YYEMPTY)
      yydestruct ("Cleanup: discarding lookahead",
-		 yytoken, &yylval);
+		 yytoken, &yylval, &yylloc);
   /* Do not reclaim the symbols of the rule which action triggered
      this YYABORT or YYACCEPT.  */
   YYPOPSTACK (yylen);
@@ -1909,7 +1952,7 @@ yyreturn:
   while (yyssp != yyss)
     {
       yydestruct ("Cleanup: popping",
-		  yystos[*yyssp], yyvsp);
+		  yystos[*yyssp], yyvsp, yylsp);
       YYPOPSTACK (1);
     }
 #ifndef yyoverflow
@@ -1925,7 +1968,7 @@ yyreturn:
 }
 
 
-#line 47 "compiler/src/parser.y"
+#line 49 "compiler/src/parser.y"
 
 void yyerror(const char* message) { std::cerr << "syntax error at " << parse_line << ':' << parse_column << ": " << message << '\n'; }
 
